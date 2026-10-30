@@ -12,8 +12,7 @@ reliably honour anything modern. So:
   or actively broken in Outlook.
 - **No `mix-blend-mode`.** The poster's most distinctive move (type multiply-
   blended through the photograph) is impossible in email. Instead the masthead
-  sits on a soft gradient band that fakes the depth. This is an honest
-  compromise, not a bug — do not "fix" it by adding blend modes.
+  sits on a soft band that fakes the depth. This is an honest compromise.
 - **No web fonts.** Ultra and Space Mono will not load in Gmail or Outlook. The
   masthead falls back to Georgia/serif, which is a different design but a
   readable one. If you need the exact typeface, the answer is an image header,
@@ -23,7 +22,20 @@ reliably honour anything modern. So:
 - Dark mode: every colour is set explicitly on every element. Clients that
   auto-invert will still invert, but at least we don't rely on inherited colour.
 
-The palette matches the LIFE & posters: paper #EFE8DC, ink #241C14, accent #A87F52.
+Soli Deo differences (2026-10-30)
+---------------------------------
+- 마스트헤드와 모든 고정 문구가 Soli Deo 로 바뀌었다. 독자에게 보이는 자리에
+  내부 값(생성 엔진 이름 등)이 새겨지지 않도록 하단 표시는 DESK_LABEL 고정
+  문자열이다 — LIFE & No. 44에서 'extractive'가 그대로 찍혀 나온 교훈.
+- 배너('이번 호 · …')는 자동 생성 테마가 아니라 스탠드퍼스트를 따른다.
+  스탠드퍼스트는 cover.txt 2번째 줄로 고정할 수 있다.
+- 기사 배치가 2섹션 자동 그룹이 아니라 3섹션 — 테마 픽 / 시선과 생각 /
+  영성과 삶 — 이다. 분배 규칙은 split_sections().
+- 에디터의 서두(issue.opening)가 배너 아래에 온다. 비어 있으면 블록 자체가
+  사라진다.
+- 푸터: 피드백 링크(선택), 다음 주 예고(선택), 발송 고지, 고정 약속 문구.
+
+The palette matches the Soli Deo paper: paper #EFE8DC, ink #241C14, accent #A87F52.
 """
 
 from __future__ import annotations
@@ -44,15 +56,53 @@ RULE = "#D8CEBC"
 SERIF = "Georgia, 'Times New Roman', serif"
 MONO = "'Courier New', Courier, monospace"
 
-LIFESTYLE_TOPICS = {"sleep", "food", "move", "mind", "skin"}
+# ── Soli Deo 고정 문구 ──────────────────────────────────────────────
+# 독자에게 보이는 자리에 내부 값이 새겨지지 않도록 모두 고정 문자열로 둔다.
+MASTHEAD = "Soli Deo"
+DESK_LABEL = "SOLI DEO DESK"
+ARRIVAL_LINE = "매주 토요일 아침에 도착합니다"
+# 창간 전 준비: 구글폼 등의 주소를 넣으면 피드백 블록이 켜진다. 빈 값이면 숨김.
+FEEDBACK_URL = ""
+
+# (key, 한글 제목, 영문 킥커) — 순서가 곧 메일 위에서의 순서다.
+SECTIONS = (
+    ("theme",   "이주의 메인 테마", "THEMA PICK"),
+    ("society", "시선과 생각",     "SOCIETY &amp; CHURCH"),
+    ("spirit",  "영성과 삶",       "SPIRITUALITY &amp; LIFE"),
+)
 
 
 def esc(s: str) -> str:
     return html.escape(s or "", quote=True)
 
 
-def _section_label(topic: str) -> str:
-    return "LIFESTYLE" if topic in LIFESTYLE_TOPICS else "LEISURE &amp; TRAVEL"
+def split_sections(articles: list[Article]) -> dict[str, list[Article]]:
+    """기사를 3개 섹션에 나눠 담는다 (각 2건 상한).
+
+    - 테마 픽: 톤 점수 상위 2건. 컨셉 검색(concept.txt)으로 들어온 기사는
+      base 0.5에 신앙 가점이 더해지므로 자연스럽게 상위에 온다 — '컨셉이
+      먼저' 구조가 표면으로 나오는 지점이다.
+    - 시선과 생각: 사회·교회·바티칸 계열 토픽.
+    - 영성과 삶: 영성·묵상·전례 계열 토픽. '그 밖에'는 시선과 생각로 보낸다.
+
+    index 기반 배정: dataclass의 기본 eq는 필드가 같은 두 기사를 구분하지
+    못하므로 멤버십 비교(a in bucket)를 쓰지 않는다. 편차 주(한 토픽 쏠림)에는
+    배치가 유동적이고 남는 기사는 잘린다 — limit 6 이면 2/2/2 가 정확히 채워진다.
+    """
+    order = sorted(range(len(articles)), key=lambda i: -articles[i].tone_score)
+    theme_ids = set(order[:2])
+    out: dict[str, list[Article]] = {key: [] for key, _, _ in SECTIONS}
+    for i in order:
+        a = articles[i]
+        if i in theme_ids and len(out["theme"]) < 2:
+            out["theme"].append(a)
+        elif a.topic == "spirit" and len(out["spirit"]) < 2:
+            out["spirit"].append(a)
+        elif len(out["society"]) < 2:
+            out["society"].append(a)
+        elif len(out["spirit"]) < 2:
+            out["spirit"].append(a)
+    return out
 
 
 def _article_row(a: Article, index: int, last: bool, title: str | None = None,
@@ -101,7 +151,7 @@ def _article_row(a: Article, index: int, last: bool, title: str | None = None,
                 <div style="font-family:{MONO};font-size:10px;line-height:16px;
                      letter-spacing:0.18em;text-transform:uppercase;color:{MUTED};
                      padding-bottom:7px;">
-                  {_section_label(a.topic)} &nbsp;·&nbsp; {esc(topic_label(a.topic))}
+                  {esc(topic_label(a.topic))}
                 </div>
                 <a href="{esc(a.link)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:{INK};">
                   <div style="font-family:{SERIF};font-size:24px;line-height:1.22;
@@ -139,25 +189,55 @@ def _src(cid: str, file_paths: dict | None) -> str:
     return "cid:" + cid
 
 
+def _section_head(head_kr: str, head_en: str) -> str:
+    return f"""
+      <tr>
+        <td style="padding:38px 0 0 0;">
+          <div style="font-family:{MONO};font-size:10px;line-height:16px;
+               letter-spacing:0.24em;text-transform:uppercase;color:{ACCENT};
+               padding-bottom:5px;">
+            {head_en}
+          </div>
+          <div style="font-family:{SERIF};font-size:21px;line-height:1.3;
+               font-weight:700;color:{INK};">
+            {head_kr}
+          </div>
+          <div style="padding-top:12px;border-bottom:1px solid {RULE};"></div>
+        </td>
+      </tr>"""
+
+
 def render_email(articles: list[Article], issue: ComposedIssue,
                  issue_no: int, issue_date: datetime,
-                 subtitle: str = "Weekend Papers",
+                 subtitle: str = "오직 하느님께",
                  images: dict | None = None,
-                 file_paths: dict | None = None) -> str:
+                 file_paths: dict | None = None,
+                 next_week: str = "") -> str:
     """Return a complete HTML email document."""
-    n = len(articles)
     date_kr = f"{issue_date.year}. {issue_date.month:02d}. {issue_date.day:02d}"
     email_titles = issue.titles_for("email")
     thumbs = (images or {}).get("thumbs", {}) or {}
-    rows = "".join(
-        _article_row(
-            a, i, i == n,
-            email_titles[i - 1] if i - 1 < len(email_titles) else None,
-            thumbs[i][0] if i in thumbs else None,
-            file_paths,
-        )
-        for i, a in enumerate(articles, 1)
-    )
+
+    secs = split_sections(articles)
+    pos = {id(a): i for i, a in enumerate(articles)}   # 0-based original position
+    rendered_total = sum(len(secs[key]) for key, _, _ in SECTIONS)
+
+    section_html = ""
+    g = 0
+    for key, head_kr, head_en in SECTIONS:
+        bucket = secs.get(key) or []
+        if not bucket:
+            continue
+        section_html += _section_head(head_kr, head_en)
+        for a in bucket:
+            g += 1
+            p = pos[id(a)]
+            section_html += _article_row(
+                a, g, g == rendered_total,
+                email_titles[p] if p < len(email_titles) else None,
+                thumbs[p + 1][0] if (p + 1) in thumbs else None,
+                file_paths,
+            )
 
     # Preheader: shows in the inbox list. Uses hidden text, the standard trick.
     preheader = f"{issue.cover_line} — {issue.standfirst}"[:150]
@@ -168,10 +248,10 @@ def render_email(articles: list[Article], issue: ComposedIssue,
     if not cover:
         masthead_html = (
             '<tr><td style="padding:30px 0 0 0;">'
-            '<div style="font-family:' + SERIF + ';font-size:88px;line-height:0.88;'
-            'font-weight:700;letter-spacing:-0.03em;color:' + INK + ';">LIFE &amp;</div>'
+            '<div style="font-family:' + SERIF + ';font-size:64px;line-height:0.95;'
+            'font-weight:700;letter-spacing:-0.02em;color:' + INK + ';">' + MASTHEAD + '</div>'
             '</td></tr>'
-            '<tr><td style="padding:16px 0 0 0;">'
+            '<tr><td style="padding:14px 0 0 0;">'
             '<div style="font-family:' + MONO + ';font-size:12px;line-height:18px;'
             'letter-spacing:0.3em;text-transform:uppercase;color:' + MUTED + ';">'
             + esc(subtitle) + '</div>'
@@ -200,13 +280,59 @@ def render_email(articles: list[Article], issue: ComposedIssue,
             '<div style="font-family:' + SERIF + ';font-size:17px;line-height:1.6;'
             'color:#4A4038;">' + esc(issue.standfirst) + '</div>'
         )
+
+    # 배너는 자동 생성 테마가 아니라 스탠드퍼스트를 따른다 —
+    # 스탠드퍼스트는 cover.txt 2번째 줄로 고정할 수 있다 (2026-10-30 결정).
+    banner_text = issue.standfirst or issue.theme
+
+    # 에디터의 서두 — compose 가 비워두면(폴백 실패) 블록 자체가 사라진다.
+    opening_html = ""
+    if (issue.opening or "").strip():
+        opening_html = (
+            '<tr><td style="padding:24px 0 0 0;">'
+            '<div style="font-family:' + MONO + ';font-size:10px;line-height:16px;'
+            'letter-spacing:0.22em;text-transform:uppercase;color:' + MUTED + ';'
+            'padding-bottom:10px;">EDITOR&#8217;S NOTE</div>'
+            '<div style="font-family:' + SERIF + ';font-size:16px;line-height:1.75;'
+            'color:#3A322A;">' + esc(issue.opening) + '</div>'
+            '</td></tr>'
+        )
+
+    # ── footer: 피드백(선택) → 다음 주 예고(선택) → 발송 고지 ──────────
+    footer_html = ""
+    if FEEDBACK_URL:
+        footer_html += (
+            '<tr><td style="padding:40px 0 0 0;">'
+            '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">'
+            '<tr><td align="center" style="padding:18px 10px;background:#E7DFD0;">'
+            '<a href="' + esc(FEEDBACK_URL) + '" target="_blank" rel="noopener noreferrer" '
+            'style="font-family:' + MONO + ';font-size:11px;line-height:18px;'
+            'letter-spacing:0.18em;color:' + ACCENT + ';text-decoration:none;">'
+            '이번 주 뉴스레터는 어때셨나요 &mdash; 편집장에게 한마디</a>'
+            '</td></tr></table></td></tr>'
+        )
+    if (next_week or "").strip():
+        footer_html += (
+            '<tr><td style="padding:20px 0 0 0;">'
+            '<div style="font-family:' + SERIF + ';font-size:14px;line-height:1.6;'
+            'color:#4A4038;">다음 주 &mdash; ' + esc(next_week) + '</div>'
+            '</td></tr>'
+        )
+    footer_html += (
+        '<tr><td style="padding:14px 0 0 0;">'
+        '<div style="font-family:' + MONO + ';font-size:10px;line-height:16px;'
+        'letter-spacing:0.12em;color:' + MUTED + ';">'
+        '이 메일은 발행인 본인에게만 발송됩니다. 발송을 멈추려면 저장소의 Actions 스케줄을 끄세요.'
+        '</div></td></tr>'
+    )
+
     return f"""<!doctype html>
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>LIFE &amp; — No. {issue_no:02d} · {esc(subtitle)}</title>
+<title>Soli Deo &mdash; Vol. {issue_no:02d}</title>
 </head>
 <body style="margin:0;padding:0;background:{PAPER};">
 <div style="display:none;font-size:1px;color:{PAPER};line-height:1px;max-height:0;
@@ -227,7 +353,7 @@ def render_email(articles: list[Article], issue: ComposedIssue,
               <tr>
                 <td style="font-family:{MONO};font-size:11px;letter-spacing:0.2em;
                     text-transform:uppercase;color:{ACCENT};font-weight:bold;">
-                  No. {issue_no:02d}
+                  Vol. {issue_no:02d}
                 </td>
                 <td align="right" style="font-family:{MONO};font-size:11px;
                     letter-spacing:0.16em;text-transform:uppercase;color:{MUTED};">
@@ -240,17 +366,15 @@ def render_email(articles: list[Article], issue: ComposedIssue,
 
         <!-- ── masthead ────────────────────────────────────────── -->
         <!--
-          A cover photograph already carries LIFE & because the type is
-          composited onto it. Printing an 88px masthead above that image gives
-          the reader two logos in a row — the exact duplication that made the
-          earlier version look wrong. When a cover exists, the image IS the
-          masthead and this block is skipped.
+          A cover photograph already carries the masthead, so the text
+          masthead above the image is skipped when a cover exists — the exact
+          duplication the previous edition learned to avoid.
         -->
         {masthead_html}
 
         {cover_html}
 
-        <!-- ── the issue's line ────────────────────────────────── -->
+        <!-- ── the issue's banner ──────────────────────────────── -->
         <tr>
           <td style="padding:26px 0 0 0;">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%"
@@ -259,7 +383,7 @@ def render_email(articles: list[Article], issue: ComposedIssue,
                 <td style="padding:20px 24px 20px 24px;">
                   <div style="font-family:{MONO};font-size:10px;line-height:16px;
                        letter-spacing:0.22em;text-transform:uppercase;color:{ACCENT};">
-                    이번 호 &middot; {esc(issue.theme)}
+                    이번 호 &middot; {esc(banner_text)}
                   </div>
                   {issue_text}
                 </td>
@@ -267,39 +391,32 @@ def render_email(articles: list[Article], issue: ComposedIssue,
             </table>
           </td>
         </tr>
-        <!-- ── articles ────────────────────────────────────────── -->
+
+        {opening_html}
+
+        <!-- ── sections ────────────────────────────────────────── -->
         <tr>
-          <td style="padding:44px 0 0 0;">
-            <div style="font-family:{MONO};font-size:10px;letter-spacing:0.24em;
-                 text-transform:uppercase;color:{MUTED};padding-bottom:22px;
-                 border-bottom:1px solid {RULE};">
-              이번 주의 {n}편
-            </div>
-          </td>
+          <td style="padding:6px 0 0 0;"></td>
         </tr>
-        <tr>
-          <td style="padding:26px 0 0 0;">
-            <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
-              {rows}
-            </table>
-          </td>
-        </tr>
+        {section_html}
+
+        {footer_html}
 
         <!-- ── colophon ────────────────────────────────────────── -->
         <tr>
-          <td style="padding:6px 0 0 0;border-top:1px solid {RULE};">
+          <td style="padding:34px 0 0 0;border-top:1px solid {RULE};">
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
                 <td style="padding:20px 0 0 0;font-family:{MONO};font-size:10px;
                     line-height:17px;letter-spacing:0.16em;text-transform:uppercase;
                     color:{MUTED};">
-                  LIFE &amp; &mdash; {esc(subtitle)}<br>
-                  매주 금요일 아침에 도착합니다 
+                  Soli Deo &mdash; {esc(subtitle)}<br>
+                  {ARRIVAL_LINE}
                 </td>
                 <td align="right" style="padding:20px 0 0 0;font-family:{MONO};
                     font-size:10px;line-height:17px;letter-spacing:0.16em;
                     text-transform:uppercase;color:{MUTED};">
-                  WEEKEND DESK
+                  {DESK_LABEL}
                 </td>
               </tr>
             </table>
