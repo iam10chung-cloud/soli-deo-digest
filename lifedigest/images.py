@@ -1248,8 +1248,8 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
         top_end = int(h * 0.34)
         for y in range(0, top_end):
             t = 1.0 - (y / max(1, top_end))
-            # A 58px wordmark covers more of the top band than a 30px one did,
-            # so the scrim runs at higher opacity and holds further down.
+            # A long wordmark covers more of the top band than a short one
+            # did, so the scrim runs at higher opacity and holds further down.
             sd.point((0, y), fill=max(0, int(238 * top_strength * (t ** 1.20))))
 
         scrim = scrim.resize((w, h))
@@ -1259,21 +1259,31 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
         d = ImageDraw.Draw(img)
 
         # masthead
-        # Doubled from 30. On a printed weekly the wordmark is the loudest
-        # element on the cover, not a caption above the picture.
-        mast_font = _font(int(58 * scale), bold=True)
+        # Sized to the NAME, not to a constant. The 58px figure was chosen
+        # when the wordmark was "LIFE &" (6 glyphs); "SOLI DEO" runs ~40%
+        # wider and at that size reads as a shout. Target the same optical
+        # weight the old mark occupied: ~44% of the text column, shrinking
+        # the font until it fits. A future rename re-balances by itself.
+        _mast_text = "SOLI DEO"
+        _mast_size = int(58 * scale)
+        _probe = _font(_mast_size, bold=True)
+        _w0 = d.textbbox((0, 0), _mast_text, font=_probe)[2]
+        _target = (w - pad * 2) * 0.44
+        if _w0 > _target:
+            _mast_size = max(24, int(_mast_size * _target / _w0))
+        mast_font = _font(_mast_size, bold=True)
         # Pillow places text by the top of its line box, which for a 58px serif
         # leaves almost no space above the cap height. Measure the actual glyph
         # bbox and align the cap top to the intended margin.
-        _bbox = d.textbbox((0, 0), "SOLI DEO", font=mast_font)
+        _bbox = d.textbbox((0, 0), _mast_text, font=mast_font)
         _cap_top, _cap_bottom = _bbox[1], _bbox[3]
         # Draw with the glyph box's top landing exactly on pad.
         _my = pad - _cap_top
-        d.text((pad + 1, _my + 1), "SOLI DEO", font=mast_font, fill=(20, 19, 16))
-        d.text((pad, _my), "SOLI DEO", font=mast_font, fill=(248, 244, 235))
+        d.text((pad + 1, _my + 1), _mast_text, font=mast_font, fill=(20, 19, 16))
+        d.text((pad, _my), _mast_text, font=mast_font, fill=(248, 244, 235))
         # Track the wordmark as one line rather than two letters plus an
         # ampersand jammed against them — Instrument-like spacing.
-        _mast_bottom = d.textbbox((pad, _my), "SOLI DEO", font=mast_font)[3]
+        _mast_bottom = d.textbbox((pad, _my), _mast_text, font=mast_font)[3]
 
         # The issue line is NOT drawn here.
         #
