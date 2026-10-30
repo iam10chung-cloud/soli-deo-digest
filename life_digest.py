@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""LIFE & — Weekend Papers. Weekly editorial digest for a weekend magazine.
+"""Soli Deo — 가톨릭 주간 큐레이션. Weekly editorial digest for a Catholic magazine.
 
-A weekly curator, not a news aggregator. It collects life & wellness plus
-leisure & travel stories, throws most of them away on tone, removes anything the
-last issues already covered, groups what survives into an issue, and drafts the
-cover line.
+A weekly curator, not a news aggregator. It collects Catholic stories from the
+week, throws most of them away on tone, removes anything the last issues
+already covered, groups what survives into three sections (테마 픽 / 시선과
+생각 / 영성과 삶), and drafts the editor's opening note and the cover line.
 
     python life_digest.py --dry-run            # collect + filter, print a report
     python life_digest.py --explain             # ...and show why things were dropped
@@ -23,20 +23,20 @@ import os
 import sys
 from datetime import datetime, timezone, timedelta
 
-# KST = UTC+9. A Thursday-evening send must be dated the coming weekend, not the
-# UTC date — at 20:00 KST it is already 11:00 UTC on the same day, so this only
-# matters around midnight, but getting it wrong shifts the issue number.
+# KST = UTC+9. A Saturday-morning send must be dated the week it belongs to,
+# not the UTC date — this only matters around midnight, but getting it wrong
+# shifts the issue number.
 KST = timezone(timedelta(hours=9))
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="life_digest",
-        description="LIFE & Weekend Papers — 주말 매거진 편집 다이제스트",
+        description="Soli Deo — 가톨릭 주간 큐레이션 다이제스트",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=__doc__,
     )
-    p.add_argument("--limit", type=int, default=8, help="이번 호에 실을 기사 수 (기본 8)")
+    p.add_argument("--limit", type=int, default=6, help="이번 호에 실을 기사 수 (기본 6 — 3개 섹션 × 2건)")
     p.add_argument("--explain", action="store_true", help="탈락 사유를 출력")
     p.add_argument("--dry-run", action="store_true", help="파일을 쓰지 않고 리포트만")
     p.add_argument("--out", default="news_output", help="출력 디렉터리")
@@ -49,7 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--commit-history", action="store_true",
                    help="이번 호를 발송 이력에 기록")
     p.add_argument("--state-dir", default=".state", help="이력 저장 위치")
-    p.add_argument("--issue-no", type=int, help="호수 강제 지정 (기본: 이력에서 계산)")
+    p.add_argument("--issue-no", type=int, help="호수 강제 지정 (기본: 주번호)")
     p.add_argument("--bodies", action="store_true",
                    help="본문까지 수집 (느림, 요약 품질 향상)")
     p.add_argument("--voice", choices=["sensory", "quiet", "poetic"],
@@ -74,10 +74,12 @@ def build_parser() -> argparse.ArgumentParser:
     return p
 
 
+CODE_VERSION = "2026.10.30-sd"
+
 def _show_cover(args) -> None:
     """Print exactly what the cover override resolves to, and why.
 
-    "I set summer.png and got a different photo" can fail at three places: the
+    "I set cover.png and got a different photo" can fail at three places: the
     line is commented out, the path is wrong, or the file never got committed.
     This answers all three without running a collection cycle.
     """
@@ -127,13 +129,15 @@ def _show_cover(args) -> None:
 def next_issue_no(history, today=None) -> int:
     """ISO week number for the issue.
 
-    The earlier version counted SEND HISTORY ENTRIES + 1, so every manual
-    re-run during testing bumped the number: No. 01, 02, 03 ... 07 in one
-    afternoon. That is wrong on two counts — re-running the same week should
-    not mint a new issue, and a skipped week should not skip a number either.
+    The earlier version of the LIFE & engine counted SEND HISTORY ENTRIES + 1,
+    so every manual re-run during testing bumped the number. That is wrong on
+    two counts — re-running the same week should not mint a new issue, and a
+    skipped week should not skip a number either.
 
     An issue is identified by the week it covers, so the number is the ISO
-    week. Deterministic: same week, same number, however many times you run it.
+    week. Deterministic: same week, same number, however many times you run
+    it. Soli Deo 의 Vol. 번호도 이 규칙을 따른다 — 창간 주가 몇 번째 주냐에
+    따라 Vol. 44 가 될 수 있고, 다음 주는 Vol. 45 다.
     """
     import datetime as _dt
 
@@ -141,7 +145,6 @@ def next_issue_no(history, today=None) -> int:
     week = d.isocalendar()[1]
 
     # A magazine does not run issue 1-52 and then start over; it keeps counting.
-    # Offset by the year so consecutive years stay monotonic.
     return week
 
 def check_key(provider: str | None) -> int:
@@ -149,7 +152,7 @@ def check_key(provider: str | None) -> int:
 
     Kept separate from a full run because the two things a user needs to know
     when titles are not being polished are (a) is a key visible to Python, and
-    (b) does the API accept it. Making them wait for a 1,100-article collect to
+    (b) does the API accept it. Making them wait for a full collect to
     discover a typo'd key is needless.
     """
     import os
@@ -211,8 +214,8 @@ def check_key(provider: str | None) -> int:
         print("  ✓ 정상 동작합니다")
         print(f"    응답: {raw[:110]}")
         print()
-        print("  이제 제목이 다듬어집니다:")
-        print("    python life_digest.py --dry-run --voice poetic")
+        print("  이제 서두와 제목이 생성됩니다:")
+        print("    python life_digest.py --dry-run")
         return 0
 
     print()
@@ -226,6 +229,12 @@ def main(argv: list[str] | None = None) -> int:
     if getattr(args, "show_cover", False):
         _show_cover(args)
         return 0
+
+    # Stamp the code version into every run. Reading a stale GitHub Actions log
+    # and guessing whether it reflects the current code is a real cost; one line
+    # settles it.
+    if not getattr(args, "quiet", False):
+        print(f"  코드 버전 {CODE_VERSION}", flush=True)
 
     from lifedigest import collect as collect_mod
     from lifedigest import compose as compose_mod
@@ -241,11 +250,18 @@ def main(argv: list[str] | None = None) -> int:
 
     started = datetime.now(KST)
     issue_date = started
-    say(f"LIFE &  No. —  {issue_date:%Y. %m. %d}  ({issue_date:%a})")
+
+    # 주간 컨셉 — 수집(queries)과 문구 생성(concept)의 공통 입력.
+    cinfo = sources_mod.load_concept()
+    next_week = cinfo.get("next_week", "")
+
+    say(f"Soli Deo  Vol. —  {issue_date:%Y. %m. %d}  ({issue_date:%a})")
     # A one-line banner at the top. The Actions log view shows the beginning of
     # a step, and --explain can emit hundreds of lines; anything printed after
     # that is effectively invisible to the person reading the run.
     say("")
+    if cinfo["concept"]:
+        say(f"  테마  \"{cinfo['concept']}\"  ({cinfo['file'] or 'concept.txt'})")
 
     # ── 1. collect ────────────────────────────────────────────────────────
     keys = args.sources.split(",") if args.sources else None
@@ -279,7 +295,7 @@ def main(argv: list[str] | None = None) -> int:
     hist = history_mod.History(args.state_dir)
     unique, removed = history_mod.dedupe(kept, hist, check_history=not args.no_history)
     say(f"  중복제거  {len(kept)} → {len(unique)}  "
-        f"(url/통신사 {sum(1 for _, r in removed if r != 'already_sent')}, "
+        f"(url/유사 {sum(1 for _, r in removed if r != 'already_sent')}, "
         f"지난 호 {sum(1 for _, r in removed if r == 'already_sent')})")
 
     if not unique:
@@ -288,12 +304,14 @@ def main(argv: list[str] | None = None) -> int:
 
     # ── 5. pick the issue ─────────────────────────────────────────────────
     picked = history_mod.pick_issue(unique, limit=args.limit)
-    lifestyle = sum(1 for a in picked if a.topic in render_web.LIFESTYLE_TOPICS)
-    say(f"  편성  {len(picked)}편 (lifestyle {lifestyle} / leisure {len(picked) - lifestyle})  [{datetime.now(KST):%H:%M:%S}]")
+    secs = render_email.split_sections(picked)
+    say(f"  편성  {len(picked)}편 "
+        f"(테마 {len(secs['theme'])} / 시선 {len(secs['society'])} / 영성 {len(secs['spirit'])})"
+        f"  [{datetime.now(KST):%H:%M:%S}]")
 
     issue_no = args.issue_no or next_issue_no(hist)
 
-    # ── 6. images first ────────────────────────────────────────────────────────
+    # ── 6. images first ───────────────────────────────────────────────────
     images = None
     if not args.no_images:
         from lifedigest import images as images_mod
@@ -315,7 +333,7 @@ def main(argv: list[str] | None = None) -> int:
             _forced = args.photo
 
         images = images_mod.collect_images(
-            picked, _placeholder, f"No. {issue_no:02d} · {issue_date:%Y.%m.%d}",
+            picked, _placeholder, f"Vol. {issue_no:02d} · {issue_date:%Y.%m.%d}",
             want_cover=False, want_thumbnails=not args.no_thumbs,
             forced_photo=_forced,
         )
@@ -342,7 +360,6 @@ def main(argv: list[str] | None = None) -> int:
         if src == "typographic" and images.get("cover_refused"):
             say(f"[IMG] photo_refused={images['cover_refused']}")
 
-
     # ── 7. compose copy (after images, so the line can match the photo) ──
     _anchor = ""
     _pidx = (images or {}).get("photo_article")
@@ -355,12 +372,10 @@ def main(argv: list[str] | None = None) -> int:
                    or getattr(_art, "title", ""))
     issue = compose_mod.compose(picked, prefer=args.provider,
                                allow_llm=not args.no_llm, voice=args.voice,
-                               anchor_title=_anchor)
+                               anchor_title=_anchor, concept_text=cinfo["concept"])
 
     # A hand-written cover line outranks everything the program produced.
-    # "What is this issue about" is an editorial judgement, not an inference:
-    # eight headlines do not average into a theme, and an anchor taken from
-    # whichever article supplied the photograph is often plainly wrong.
+    # "What is this issue about" is an editorial judgement, not an inference.
     from lifedigest import override as override_mod
     ov = override_mod.load(args.cover)
     if ov.used:
@@ -376,8 +391,6 @@ def main(argv: list[str] | None = None) -> int:
         say(f"  표지  자동 생성  \"{issue.cover_line}\"  (cover.txt 로 직접 지정 가능)")
 
     # --write-cover stops here with a ready-to-edit file.
-    # The generated line is a starting point, not a verdict — this is how it
-    # gets handed to a person without them retyping it.
     if args.write_cover:
         from lifedigest import override as _ov
         target = args.cover or "cover.txt"
@@ -408,7 +421,7 @@ def main(argv: list[str] | None = None) -> int:
     # (if any) was already fetched; only the type changes.
     if images is not None:
         images_mod.finish_cover(
-            images, issue, f"No. {issue_no:02d} · {issue_date:%Y.%m.%d}",
+            images, issue, f"Vol. {issue_no:02d} · {issue_date:%Y.%m.%d}",
         )
         src = images.get("cover_source")
         got = len(images.get("thumbs") or {})
@@ -417,7 +430,8 @@ def main(argv: list[str] | None = None) -> int:
             say(f"[IMG] photo_from=art{images['photo_article']}")
         if images.get("cover_refused"):
             say(f"[IMG] photo_refused={images['cover_refused']}")
-    # ── 7. stats + render ─────────────────────────────────────────────────
+
+    # ── 8. stats + render ─────────────────────────────────────────────────
     stats = {
         "collected": len(raw),
         "after tone": len(kept),
@@ -426,7 +440,6 @@ def main(argv: list[str] | None = None) -> int:
         "dropped": len(dropped),
         "already sent": sum(1 for _, r in removed if r == "already_sent"),
     }
-
 
     # Diagnostics go into the payload, not just stdout. GitHub Actions shows
     # the Summary tab by default and hides the raw log behind a click; a reason
@@ -464,9 +477,11 @@ def main(argv: list[str] | None = None) -> int:
     email_disk = render_email.render_email(
         picked, issue, issue_no, issue_date,
         images=images, file_paths=disk_paths,
+        next_week=next_week,
     )
     email_html = render_email.render_email(
         picked, issue, issue_no, issue_date, images=images,
+        next_week=next_week,
     )
     md = render_text.render_markdown(payload)
     js = render_text.render_json(payload)
@@ -475,6 +490,8 @@ def main(argv: list[str] | None = None) -> int:
         say("\n--- 이번 호 미리보기 ---")
         print(f"\n  {issue.cover_line}")
         print(f"  {issue.standfirst}\n")
+        if issue.opening:
+            print(f"  [서두] {issue.opening}\n")
         for i, a in enumerate(picked, 1):
             print(f"  {i:02d}  [{a.tone_score:+.2f}] {a.korean_title or a.title}")
             print(f"      {a.source_name} · {tone_mod.topic_label(a.topic)}")
@@ -512,10 +529,10 @@ def main(argv: list[str] | None = None) -> int:
     say(f"  저장  {outdir}/issue_{stamp}.{{json,md}}")
     say(f"        {outdir}/preview_{stamp}.html")
 
-    # ── 8. send ───────────────────────────────────────────────────────────
+    # ── 9. send ───────────────────────────────────────────────────────────
     if args.email:
         from lifedigest import mailer
-        subject = f"LIFE & No. {issue_no:02d} · {issue.cover_line}"
+        subject = f"Soli Deo Vol. {issue_no:02d} · {issue.cover_line}"
         try:
             mailer.send(email_html, subject, picked, issue, images=images)
         except mailer.MailError as exc:
@@ -523,7 +540,7 @@ def main(argv: list[str] | None = None) -> int:
             return 4
         say(f"  발송  {os.environ.get('MAIL_TO', '(미설정)')}")
 
-    # ── 9. history ────────────────────────────────────────────────────────
+    # ── 10. history ───────────────────────────────────────────────────────
     if args.commit_history:
         hist.remember(picked, f"{issue_no:02d}")
         hist.save()
