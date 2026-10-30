@@ -1,8 +1,8 @@
-"""Copy generation — cover line, standfirst, per-article titles and notes.
+"""Copy generation — editor's opening, cover line, standfirst, titles, notes.
 
-The magazine's voice is: quiet, concrete, unhurried. No exclamation marks, no
-"TOP 5", no hype. The prompts below encode that, because it is much easier to
-keep a voice consistent in a prompt than to fix it afterwards.
+The magazine's voice is: quiet, prayerful, unhurried. No exclamation marks,
+no hype, no sermonising. The prompts below encode that, because it is much
+easier to keep a voice consistent in a prompt than to fix it afterwards.
 
 Provider order
 --------------
@@ -31,16 +31,17 @@ from .tone import topic_label
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 
-VOICE = """당신은 주말 매거진 'LIFE &'의 편집장입니다.
-이 매거진은 생활건강과 레저·여행을 다루지만, 뉴스레터가 아니라 종이 매거진처럼 읽힙니다.
+VOICE = """당신은 가톨릭 주간 큐레이션지 'Soli Deo'(오직 하느님께)의 편집장입니다.
+한 주의 가톨릭 기사·칼럼·묵상 글을 골라, 종이 매거진처럼 읽히는 한 권의 호로 묶습니다.
 
 문체 원칙:
-- 조용하고 구체적이며 서두르지 않습니다.
-- 감탄부호를 쓰지 않습니다. 'TOP 5', '필수', '대박' 같은 말을 쓰지 않습니다.
-- 숫자와 고유명사를 살립니다. '한 사람', '30년', '2,000그루', '나주 영산강정원'.
-- 명령하지 않고 초대합니다. '~하세요'보다 '~하는 아침'.
+- 조용하고 묵상적이며, 설교하지 않습니다.
+- 감탄부호를 쓰지 않습니다. '필수', '대박', '충격' 같은 말을 쓰지 않습니다.
+- 신앙 어휘(은총, 성령, 전례, 묵상)는 정확하게, 아껴서 씁니다.
+- 명령하지 않고 초대합니다. '~하세요'보다 '~하는 저녁', '~로의 문'.
 - 15자 내외의 짧은 제목은 명사구로 끝냅니다. 서술형 종결('~한다')을 피합니다.
-- 유행어와 광고 문구를 쓰지 않습니다."""
+- 큐레이터 노트는 기사 요약에 머물지 않고, 이 글이 이번 주 우리에게 왜
+  울림이 오는지 한 줄의 통찰을 더합니다."""
 
 
 def _register_block(voice_key: str | None) -> str:
@@ -59,13 +60,28 @@ def _register_block(voice_key: str | None) -> str:
     )
 
 
+def _concept_block(concept: str) -> str:
+    """Tie the whole issue — opening, cover line, section 1 — to the week's theme.
+
+    The theme is written by the editor in concept.txt before collection. The
+    copy must read as if it grew from that sentence, not from six loose
+    headlines.
+    """
+    if not concept:
+        return ""
+    return (
+        f"**이번 주 테마**: \"{concept}\"\n"
+        "opening 과 cover_line 은 반드시 이 테마를 관통해야 합니다.\n\n"
+    )
+
+
 def _anchor_block(anchor_title: str) -> str:
     """Instruction tying the cover line to the story the photo belongs to.
 
     A cover photograph is chosen before the copy is written. If the line is
-    composed in ignorance of the picture, the magazine reads as "walking" over
-    a photograph of fried chicken. When an anchor exists, the cover line must
-    describe it.
+    composed in ignorance of the picture, the magazine reads as "prayer" over
+    a photograph of a football match. When an anchor exists, the cover line
+    must describe it.
     """
     if not anchor_title:
         return ""
@@ -73,7 +89,7 @@ def _anchor_block(anchor_title: str) -> str:
         "**중요**: 이번 호 표지 사진은 아래 기사에서 가져옵니다.\n"
         f"\"{anchor_title}\"\n"
         "cover_line 은 반드시 이 기사의 장면을 가리켜야 합니다. "
-        "무관한 추상어(예: '걷는 사람들')를 쓰지 마세요."
+        "무관한 추상어(예: '기도하는 사람들')를 쓰지 마세요."
     )
 
 
@@ -93,7 +109,7 @@ PROMPT = """{voice}
 
 {register_block}
 
-아래 {n}편의 기사를 묶어 이번 주 'LIFE &' 주말호의 편집 초안을 만드세요.
+{concept_block}아래 {n}편의 기사를 묶어 이번 주 'Soli Deo' 주간호의 편집 초안을 만드세요.
 
 {articles}
 
@@ -101,7 +117,8 @@ PROMPT = """{voice}
 다음 JSON만 출력하세요. 설명이나 마크다운 코드블록 없이 JSON 객체 하나만.
 
 {{
-  "theme": "이번 호를 관통하는 한 단어 주제 (예: 느린 아침, 걷는 사람들, 머무는 법)",
+  "opening": "에디터의 서두 — 3~4문장(120~200자). 이번 주 테마와 기사들을 관통하는 짧은 묵상이나 안부. 존댓말로. 마지막 문장이 이번 호를 읽도록 초대합니다",
+  "theme": "이번 호를 관통하는 한 단어 주제 (예: 성실한 침묵, 말씀의 자리, 일상의 기도)",
   "cover_line": "표지 커버라인 — 12~22자, 명사구나 짧은 구. 문장부호 없음",
   "standfirst": "스탠드퍼스트 — 35~55자, 이번 호를 한 문장으로. 마침표로 끝냄",
   "articles": [
@@ -110,7 +127,7 @@ PROMPT = """{voice}
       "title_long": "긴 제목 — 한글 기준 최대 44자(2줄). 여유가 있을 때 쓸 제목",
       "title_medium": "중간 제목 — 한글 기준 최대 32자. 기본값",
       "title_short": "짧은 제목 — 한글 기준 최대 16자. 좁은 자리에 쓸 제목",
-      "note": "80~120자 요약. 무엇을 다루는지, 왜 지금 읽을 만한지. 담담하게."
+      "note": "큐레이터 노트 — 1~2문장(60~110자). 이 기사가 이번 주 우리에게 왜 울림을 주는지."
     }}
   ]
 }}
@@ -317,17 +334,10 @@ def _extract_json(text: str) -> dict | None:
 # ---------------------------------------------------------------------------
 
 _FALLBACK_COVER = {
-    "sleep":    "잠들기 전의 시간",
-    "food":     "제철의 식탁",
-    "move":     "걷는 사람들",
-    "mind":     "아무것도 하지 않는 연습",
-    "skin":     "피부와 계절",
-    "domestic": "가까운 곳으로",
-    "abroad":   "낯선 도시의 아침",
-    "outdoor":  "밖에서 자는 밤",
-    "stay":     "머무는 법",
-    "craft":    "손으로 만든 것들",
-    "etc":      "주말의 종이들",
+    "vatican":  "로마의 소식",
+    "society":  "세상 안의 교회",
+    "spirit":   "성실한 침묵",
+    "etc":      "오직 하느님께",
 }
 
 
@@ -385,7 +395,7 @@ def _shorten(text: str, cols: int) -> str:
 # wire headline that make it read like a wire headline: the source prefix, the
 # explanatory tail after an em dash, the outlet's own label in brackets.
 _TAIL_AFTER_DASH = re.compile(r"\s*[—–]\s*[^—–]{4,}$")
-_LEAD_LABEL = re.compile(r"^\[(?:단독|종합|기획|르포|포토|영상|속보|인터뷰)\]\s*")
+_LEAD_LABEL = re.compile(r"^\[(?:단독|종합|기획|르포|포토|영상|속보|인터뷰|특집)\]\s*")
 
 
 def _shapen_for_voice(text: str, voice: str | None) -> str:
@@ -465,7 +475,8 @@ def _fallback_note(a: Article) -> str:
     return note
 
 
-def _fallback(articles: list[Article], anchor_title: str = "") -> dict:
+def _fallback(articles: list[Article], anchor_title: str = "",
+              concept_text: str = "") -> dict:
     topic_counts: dict[str, int] = {}
     for a in articles:
         topic_counts[a.topic] = topic_counts.get(a.topic, 0) + 1
@@ -481,11 +492,17 @@ def _fallback(articles: list[Article], anchor_title: str = "") -> dict:
         cover = _FALLBACK_COVER.get(dominant, _FALLBACK_COVER["etc"])
         theme_text = topic_label(dominant)
 
+    opening = ""
+    if concept_text:
+        opening = (f"이번 주 테마는 '{concept_text}'입니다. "
+                   f"{len(articles)}편의 글을 담아 주일을 준비합니다.")
+
     return {
+        "opening": opening,
         "theme": theme_text,
         "cover_line": cover,
         "standfirst": (f"이번 주 {len(articles)}편. "
-                       f"{theme_text}에서 시작해 주말의 속도로 이어집니다."),
+                       f"{theme_text}에서 시작하는 한 주의 묵상입니다."),
         "articles": [
             {"index": i, "title": _fallback_title(a), "note": _fallback_note(a)}
             for i, a in enumerate(articles, 1)
@@ -503,6 +520,11 @@ class ComposedIssue:
     cover_line: str
     standfirst: str
     engine: str          # "gemini" | "openai" | "extractive"
+    # 에디터의 서두 — 메일 상단의 짧은 묵상. 생성 실패 시 빈 값이고,
+    # 빈 값이면 렌더러가 블록 자체를 생략한다. 뒤쪽에 두는 것은 기본값이
+    # 없는 네 필드의 위치를 지키기 위해서다(images.py 등이 위치 인자로
+    # ComposedIssue("", "", "", "") 를 만들 수 있다).
+    opening: str = ""
     voice: str = "sensory"
     # one title per surface — the composer solves each slot, the renderers read
     # it. This is why the email and the web preview can each carry a full title
@@ -525,12 +547,14 @@ class ComposedIssue:
 
 def compose(articles: list[Article], prefer: str | None = None,
             allow_llm: bool = True, voice: str | None = None,
-            anchor_title: str = "") -> ComposedIssue:
+            anchor_title: str = "", concept_text: str = "") -> ComposedIssue:
     """Generate the issue's copy. Never raises.
 
     `voice` selects the title register (titles.REGISTERS). Each article ends up
     with three length variants and every render slot picks the longest that
     fits its own budget, so no surface is a truncation of another.
+    `concept_text` is the editor's weekly theme from concept.txt — the opening
+    note and cover line are written to pass through it.
     """
     from .titles import DEFAULT_REGISTER, choose
     voice = (voice or DEFAULT_REGISTER).lower()
@@ -541,6 +565,7 @@ def compose(articles: list[Article], prefer: str | None = None,
     if allow_llm:
         prompt = PROMPT.format(voice=VOICE, n=len(articles),
                                register_block=_register_block(voice),
+                               concept_block=_concept_block(concept_text),
                                anchor_block=_anchor_block(anchor_title),
                                articles=_articles_block(articles))
 
@@ -569,7 +594,7 @@ def compose(articles: list[Article], prefer: str | None = None,
             parsed = _extract_json(raw) if raw else None
             if parsed and parsed.get("cover_line"):
                 data, engine = parsed, name
-                warnings.append(f"{name} 사용 — 제목·커버라인 생성")
+                warnings.append(f"{name} 사용 — 서두·제목·커버라인 생성")
                 break
             warnings.append(
                 f"{name}: 응답을 JSON으로 해석하지 못했습니다 "
@@ -577,7 +602,7 @@ def compose(articles: list[Article], prefer: str | None = None,
             )
 
     if data is None:
-        data = _fallback(articles, anchor_title)
+        data = _fallback(articles, anchor_title, concept_text)
 
     # map article copy back by index; tolerate off-by-one and missing entries
     by_index = {}
@@ -624,13 +649,19 @@ def compose(articles: list[Article], prefer: str | None = None,
         a.korean_title = web_title
         a.digest_note = note
 
+    opening = (data.get("opening") or "").strip()
+    if not opening and concept_text:
+        opening = (f"이번 주 테마는 '{concept_text}'입니다. "
+                   f"{len(articles)}편의 글을 담아 주일을 준비합니다.")
+
     cover = (data.get("cover_line") or "").strip() or _FALLBACK_COVER["etc"]
     standfirst = (data.get("standfirst") or "").strip()
     if not standfirst:
-        standfirst = f"이번 주 {len(articles)}편. 주말의 속도로 읽는 생활과 여행."
+        standfirst = f"이번 주 {len(articles)}편. 주일을 준비하는 가톨릭 큐레이션."
     theme = (data.get("theme") or "").strip() or topic_label(articles[0].topic if articles else "etc")
 
     return ComposedIssue(
+        opening=opening,
         theme=theme,
         cover_line=cover,
         standfirst=standfirst,
