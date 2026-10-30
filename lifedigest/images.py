@@ -36,7 +36,7 @@ import hashlib
 import os
 import re
 
-# Brand values, duplicated from the LIFE & design system so this module has no
+# Brand values, duplicated from the SOLI DEO design system so this module has no
 # CSS dependency. Keep in sync with colors_and_type.css.
 PAPER = (248, 244, 235)
 PAPER_2 = (241, 235, 221)
@@ -90,7 +90,7 @@ def _is_text_heavy(data: bytes, ratio: float = 0.055) -> bool:
 
     Press photos of signings and launches are shot against a printed backdrop:
     "Salesforce Korea × 하나투어 비즈니스 협력 간담회" in metre-high type. Used as a
-    cover, that lettering sits directly behind the LIFE & masthead and the two
+    cover, that lettering sits directly behind the SOLI DEO masthead and the two
     fight each other.
 
     Detected with Canny edges: text is a dense field of short, high-contrast
@@ -529,7 +529,7 @@ def make_cover(cover_line: str, standfirst: str, issue_label: str,
         foot_y = height - int(34 * scale)
         d.line([pad, foot_y, width - pad, foot_y], fill=RULE, width=max(1, int(scale)))
         foot_font = _font(max(9, int(10 * scale)))
-        d.text((pad, foot_y + int(10 * scale)), "LIFE &", font=foot_font, fill=INK_3)
+        d.text((pad, foot_y + int(10 * scale)), "SOLI DEO", font=foot_font, fill=INK_3)
 
         out = io.BytesIO()
         img.save(out, "JPEG", quality=90, optimize=True, progressive=True)
@@ -1175,7 +1175,7 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
     email display it at 600.
 
     A photograph alone is not a cover — it needs the masthead, the issue line
-    and a scrim to keep the text legible. The LIFE & rule is that text over
+    and a scrim to keep the text legible. The SOLI DEO rule is that text over
     photography is protected by a bottom-anchored ink gradient, never by a
     translucent capsule.
 
@@ -1265,15 +1265,15 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
         # Pillow places text by the top of its line box, which for a 58px serif
         # leaves almost no space above the cap height. Measure the actual glyph
         # bbox and align the cap top to the intended margin.
-        _bbox = d.textbbox((0, 0), "LIFE &", font=mast_font)
+        _bbox = d.textbbox((0, 0), "SOLI DEO", font=mast_font)
         _cap_top, _cap_bottom = _bbox[1], _bbox[3]
         # Draw with the glyph box's top landing exactly on pad.
         _my = pad - _cap_top
-        d.text((pad + 1, _my + 1), "LIFE &", font=mast_font, fill=(20, 19, 16))
-        d.text((pad, _my), "LIFE &", font=mast_font, fill=(248, 244, 235))
+        d.text((pad + 1, _my + 1), "SOLI DEO", font=mast_font, fill=(20, 19, 16))
+        d.text((pad, _my), "SOLI DEO", font=mast_font, fill=(248, 244, 235))
         # Track the wordmark as one line rather than two letters plus an
         # ampersand jammed against them — Instrument-like spacing.
-        _mast_bottom = d.textbbox((pad, _my), "LIFE &", font=mast_font)[3]
+        _mast_bottom = d.textbbox((pad, _my), "SOLI DEO", font=mast_font)[3]
 
         # The issue line is NOT drawn here.
         #
