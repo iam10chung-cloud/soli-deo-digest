@@ -55,6 +55,9 @@ RULE = "#D8CEBC"
 
 SERIF = "Georgia, 'Times New Roman', serif"
 MONO = "'Courier New', Courier, monospace"
+# 섹션 제목용 고딕(산세리프). 기사 제목·본문은 세리프를 유지해 계층을 만든다.
+# 맑은 고딕/Apple SD Gothic Neo까지 명시해 한글이 시스템 고딕으로 나오게 한다.
+SANS = "Arial, '맑은 고딕', 'Apple SD Gothic Neo', sans-serif"
 
 # ── Soli Deo 고정 문구 ──────────────────────────────────────────────
 # 독자에게 보이는 자리에 내부 값이 새겨지지 않도록 모두 고정 문자열로 둔다.
@@ -198,8 +201,8 @@ def _section_head(head_kr: str, head_en: str) -> str:
                padding-bottom:5px;">
             {head_en}
           </div>
-          <div style="font-family:{SERIF};font-size:21px;line-height:1.3;
-               font-weight:700;color:{INK};">
+          <div style="font-family:{SANS};font-size:14px;line-height:1.45;
+               font-weight:700;letter-spacing:0.04em;color:{INK};">
             {head_kr}
           </div>
           <div style="padding-top:12px;border-bottom:1px solid {RULE};"></div>
