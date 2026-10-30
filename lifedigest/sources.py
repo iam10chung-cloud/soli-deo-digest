@@ -1,19 +1,18 @@
-"""Feed sources for LIFE & Weekend Papers — 컨셉 우선 개정판 (2026-10-29).
+"""Feed sources for Soli Deo — 가톨릭 주간 큐레이션판 (2026-10-30).
 
-파이프라인 원칙 (이번 개정으로 확정)
-------------------------------------
-1. 컨셉이 먼저다. 이번 주 컨셉과 검색어를 concept.txt 에 적으면 그 키워드로
+파이프라인 원칙 (LIFE &에서 검증한 구조를 그대로 이어받는다)
+------------------------------------------------------------
+1. 컨셉이 먼저다. 이번 주 테마와 검색어를 concept.txt 에 적으면 그 키워드로
    Google News 검색이 자동 추가된다. 파일이 없으면 아래 고정 축만으로 수집.
-2. 피드는 기획 의도 세 축 — 생활건강 · 레저 · 생활 상식 — 에만 맞춘다.
-   사진 확보를 위해 패션·업계 매체를 싣던 이전 방식은 폐지한다.
-   표지 사진은 이제 사용자가 직접 만들어 `photo:` 로 지정하므로
-   "피드에서 사진이 나올까"는 고민 자체가 사라진다.
-3. 업체 소개 · 홍보성 · 행사 판매 기사는 tone.py 의 하드 차단과
-   여기의 낮은 base_score 로 이중으로 걸러낸다.
+2. 직접 피드(PUBLICATION_FEEDS)는 "검증된 것만" 담는다. 가톨릭 매체 RSS 후보
+   (가톨릭신문·CPBC·바티칸 뉴스 한국어판)를 2026-10-30에 실측했으나 전부
+   실패해(아래 DEAD_FEEDS) 현재는 비어 있다. 수집은 Google News 검색 쿼리가
+   전담한다 — LIFE & 경험상 컨셉 연동형 검색이 정기 피드보다 안정적이다.
+3. 배제 원칙: 성물·상품 판매, 행사·모집 공고, 후원 안내, 기관 업무 보도는
+   tone.py 의 하드 차단과 여기의 낮은 base_score 로 이중으로 걸러낸다.
 
 Google News topic queries remain the backbone: stable, and the `when:Nd`
-operator is what makes a weekly cadence possible. Direct publication feeds
-are kept to four outlets that actually write reader-facing copy.
+operator is what makes a weekly cadence possible.
 """
 
 from __future__ import annotations
@@ -43,53 +42,44 @@ def _gn(q: str) -> str:
 
 
 # --------------------------------------------------------------------------
-# 고정 축 — 기획 의도 3축 + (창간 의도인) 여행레저의 서정 계열.
-# 쿼리별 `when:` 창은 기사 성격에 맞게 유지: 뉴스성 쿼리는 7d,
-# 에세이·상식처럼 늙지 않는 글은 14-30d.
+# 고정 축 — 교회와 세계(시선과 생각) / 영성과 삶의 두 축.
+# 섹션 분류 자체는 tone.py 의 TOPICS 가 제목 키워드로 하므로, 여기서는
+# "어떤 쿼리가 어떤 종류의 글을 낳는가"에만 관심이 있다.
+# 뉴스성 쿼리는 7d, 영성·에세이처럼 늙지 않는 글은 14-30d.
 # --------------------------------------------------------------------------
 TOPIC_QUERIES: list[Source] = [
-    # ── 축 1: 생활건강 ──────────────────────────────────────────────────
-    Source("gn_sleep",     "수면 습관",     _gn("수면 습관 when:7d"),            "query", 0.0, 3),
-    Source("gn_burnout",   "번아웃",        _gn("번아웃 when:14d"),              "query", 0.4, 3),
-    Source("gn_diet",      "식단 관리",     _gn("식단 관리 when:7d"),            "query", 0.0, 3),
-    Source("gn_meditate",  "명상·마음챙김", _gn("명상 마음챙김 when:14d"),       "query", 0.6, 3),
-    Source("gn_wellness",  "웰니스",        _gn("웰니스 when:14d"),              "query", 0.0, 3),
-    Source("gn_htip",      "건강 상식",     _gn("건강 상식 when:14d"),           "query", 0.7, 4),
+    # ── 교회 일반·뉴스성 (기사성이 강해 base를 낮게 잡는다) ────────────
+    Source("gn_pope",      "교황",        _gn("교황 when:7d"),            "query", 0.2, 3),
+    Source("gn_vatican",   "바티칸",      _gn("바티칸 when:7d"),          "query", 0.2, 3),
+    Source("gn_catholic",  "가톨릭",      _gn("가톨릭 when:7d"),          "query", 0.3, 4),
+    Source("gn_social",    "가톨릭 사회", _gn("가톨릭 사회 when:7d"),     "query", 0.3, 3),
 
-    # ── 축 2: 레저 ─────────────────────────────────────────────────────
-    Source("gn_walk",      "걷기 습관",     _gn("걷기 습관 when:7d"),            "query", 0.4, 3),
-    Source("gn_running",   "러닝",          _gn("러닝 when:7d"),                 "query", 0.0, 3),
-    Source("gn_hiking",    "등산·트레킹",   _gn("등산 트레킹 when:7d"),          "query", 0.5, 3),
-    Source("gn_bike",      "자전거 라이딩", _gn("자전거 라이딩 when:7d"),        "query", 0.5, 3),
-    Source("gn_camping",   "캠핑",          _gn("캠핑 when:7d"),                 "query", 0.2, 3),
+    # ── 시선과 생각 — 칼럼·오피니언 계열 ─────────────────────────────
+    Source("gn_column",    "가톨릭 칼럼", _gn("가톨릭 칼럼 when:14d"),    "query", 0.8, 3),
 
-    # ── 축 3: 생활 상식 ────────────────────────────────────────────────
-    Source("gn_lifetip",   "생활 상식",     _gn("생활 상식 when:14d"),           "query", 0.7, 4),
-    Source("gn_clean",     "청소·정리",     _gn("청소 정리 노하우 when:14d"),    "query", 0.5, 3),
-    Source("gn_foodtip",   "식품 보관",     _gn("음식 보관 유통기한 when:14d"),  "query", 0.5, 3),
-    Source("gn_season",    "제철 음식",     _gn("제철 음식 when:14d"),           "query", 0.4, 3),
-
-    # ── 여행레저 (창간 의도 축 — 업체·상품 보도가 섞이지 않는 계열만) ──
-    Source("gn_weekend",   "주말여행",      _gn("주말여행 when:7d"),             "query", 0.6, 4),
-    Source("gn_daytrip",   "당일치기 여행", _gn("당일치기 여행 when:7d"),        "query", 0.6, 4),
-    Source("gn_train",     "기차여행",      _gn("기차 여행 when:14d"),           "query", 0.7, 3),
-    Source("gn_island",    "섬여행",        _gn("섬 여행 when:14d"),             "query", 0.7, 3),
-    Source("gn_travel_essay", "여행 에세이", _gn("여행 에세이 when:30d"),         "query", 0.9, 4),
+    # ── 영성과 삶 — 묵상·전례·신앙생활 계열 ──────────────────────────
+    Source("gn_spirit",    "가톨릭 영성", _gn("가톨릭 영성 when:14d"),    "query", 0.7, 3),
+    Source("gn_meditate",  "묵상",        _gn("가톨릭 묵상 when:14d"),    "query", 0.7, 3),
+    Source("gn_lectio",    "렉시오 디비나", _gn("렉시오 디비나 when:14d"),"query", 0.8, 3),
+    Source("gn_gospel",    "주일 복음",   _gn("주일 복음 묵상 when:7d"),  "query", 0.6, 3),
+    Source("gn_liturgy",   "전례",        _gn("가톨릭 전례 when:14d"),    "query", 0.5, 3),
+    Source("gn_pilgrim",   "성지 순례",   _gn("성지 순례 when:14d"),      "query", 0.6, 3),
+    Source("gn_saint",     "성인",        _gn("가톨릭 성인 when:30d"),    "query", 0.5, 3),
+    Source("gn_family",    "가정 신앙",   _gn("가톨릭 가정 when:14d"),    "query", 0.4, 3),
+    Source("gn_youth",     "청년 신앙",   _gn("가톨릭 청년 when:14d"),    "query", 0.4, 3),
+    Source("gn_essay",     "신앙 에세이", _gn("신앙 에세이 when:30d"),    "query", 0.9, 4),
 ]
 
 # --------------------------------------------------------------------------
-# Direct publication feeds — 4 곳만 남겼다.
+# Direct publication feeds — 비어 있다(2026-10-30 실측).
 #
-# 개정 전에는 표지 사진 확보를 위해 마리끌레르(base 0.9)·우먼센스·식품음료신문·
-# 트래블데일리·투어코리아·여행신문까지 싣는 바, 업계 보도·홍보성 기사가 후보군의
-# 상당수를 차지했다. 표지는 사용자 지정 사진을 쓰므로, 이제 피드 선정 기준은
-# 오직 "독자용 글을 쓰는가" 하나다.
+# 후보였던 매체들의 RSS를 모두 확인했으나 아래 DEAD_FEEDS 처럼 실패했다.
+# 구독 피드를 발견하면 여기에 Source(...) 한 줄을 추가하면 되고, 그 전에는
+# Google News 검색 쿼리가 수집을 전담한다. 비어 있는 리스트는 오류가 아니다.
 # --------------------------------------------------------------------------
 PUBLICATION_FEEDS: list[Source] = [
-    Source("kormedi",    "코메디닷컴", "https://kormedi.com/feed/",                    "feed", 0.2, 3),
-    Source("khealth",    "헬스경향",   "https://www.k-health.com/rss/allArticle.xml",  "feed", 0.3, 3),
-    Source("seoul_life", "서울신문",   "https://www.seoul.co.kr/xml/rss/rss_life.xml", "feed", 0.0, 2),
-    Source("hani_all",   "한겨레",     "https://www.hani.co.kr/rss/",                  "feed", 0.1, 2),
+    # 예시 (검증 후 주석 해제):
+    # Source("cpbc", "가톨릭평화신문", "https://검증된/rss.xml", "feed", 0.5, 3),
 ]
 
 
@@ -97,12 +87,13 @@ PUBLICATION_FEEDS: list[Source] = [
 # concept.txt — 이번 주 컨셉이 기사 수집으로 이어지는 지점.
 #
 # 형식 (저장소 루트, UTF-8):
-#     가을 아침 산책          ← 첫 줄: 이번 주 컨셉 (기록용)
-#     검색: 아침 산책 습관     ← `검색:` 줄마다 Google News 검색 추가 (최대 6개)
-#     검색: 가을 산책 코스
+#     바쁜 일상의 성실한 침묵      ← 첫 줄: 이번 주 테마 (기록용 + 서두 생성 기준)
+#     검색: 디지털 침묵 기도        ← `검색:` 줄마다 Google News 검색 추가 (최대 6개)
+#     검색: 렉시오 디비나
+#     다음주: 주일 복음 미리 읽기   ← 선택. 메일 하단 '다음 주 예고'에 표시
 #
 # `#` 로 시작하는 줄은 주석. 파일이 없으면 고정 축만으로 수집한다.
-# cover.txt 처럼 업데이트에 지워지지 않도록 `.life-concept` 가 우선한다.
+# cover.txt 처럼 업데이트에 지워지지 않도록 `.life-cover` 가 우선한다.
 # --------------------------------------------------------------------------
 _CONCEPT_NAMES = (".life-concept", "concept.txt")
 
@@ -114,7 +105,10 @@ def _concept_paths() -> list[str]:
 
 
 def load_concept() -> dict:
-    """concept.txt 를 읽어 {'concept', 'queries', 'file'} 를 돌려준다. 절대 raise 하지 않는다."""
+    """concept.txt 를 읽어 {'concept', 'queries', 'next_week', 'file'} 를 돌려준다.
+
+    절대 raise 하지 않는다. `다음주:` / `다음 주:` 줄은 선택적이다.
+    """
     for path in _concept_paths():
         try:
             with open(path, "r", encoding="utf-8") as fh:
@@ -126,11 +120,14 @@ def load_concept() -> dict:
         queries = [ln.split(":", 1)[1].strip() for ln in lines
                    if ln.startswith("검색") and ":" in ln]
         queries = [q for q in queries if q]
-        concept = next((ln for ln in lines if not ln.startswith("검색")), "")
+        next_week = next((ln.split(":", 1)[1].strip() for ln in lines
+                          if (ln.startswith("다음주") or ln.startswith("다음 주")) and ":" in ln), "")
+        concept = next((ln for ln in lines if not ln.startswith("검색")
+                        and not ln.startswith("다음주") and not ln.startswith("다음 주")), "")
         if concept or queries:
             return {"concept": concept[:80], "queries": queries[:6],
-                    "file": os.path.basename(path)}
-    return {"concept": "", "queries": [], "file": ""}
+                    "next_week": next_week[:60], "file": os.path.basename(path)}
+    return {"concept": "", "queries": [], "next_week": "", "file": ""}
 
 
 def _concept_sources() -> list[Source]:
@@ -144,25 +141,13 @@ def _concept_sources() -> list[Source]:
 ALL_SOURCES: list[Source] = TOPIC_QUERIES + PUBLICATION_FEEDS + _concept_sources()
 
 # Probed and confirmed unusable — do not re-add without re-testing.
+# (2026-10-30 실측. 가톨릭 매체 RSS 확정 시 이 아래로 옮기지 말고
+#  PUBLICATION_FEEDS 에 새로 추가할 것.)
 DEAD_FEEDS: dict[str, str] = {
-    "https://health.chosun.com/rss/health.xml":         "0 items",
-    "https://www.hidoc.co.kr/rss/news":                 "0 items",
-    "https://www.foodtoday.or.kr/rss/allArticle.xml":   "0 items",
-    "https://lady.khan.co.kr/rss/rssdata/lady_news.xml":"0 items",
-    "https://www.travel-leisure.co.kr/rss/allArticle.xml": "ConnectionError",
-    "https://www.montly.co.kr/rss/allArticle.xml":      "ConnectionError",
-    "https://www.camppingmagazine.co.kr/rss/allArticle.xml": "ConnectionError",
-    "https://www.outdoornews.co.kr/rss/allArticle.xml": "SSLError",
-    "https://brunch.co.kr/rss/":                        "HTTP 404",
-    "https://www.hidoc.co.kr/rss/":                     "HTTP 404",
-    "https://health.chosun.com/rss/health.xml":         "HTTP 404",
-    "https://www.khan.co.kr/rss/rssdata/kh_life.xml":   "HTTP 404",
-    "https://www.hankookilbo.com/rss/news":             "HTTP 404",
-    "https://www.hani.co.kr/rss/section/00700000/":     "HTTP 404 (use hani_all)",
-    "https://www.wikitree.co.kr/rss/":                  "HTTP 404",
-    "https://www.travie.co.kr/rss/allArticle.xml":      "SSL CERTIFICATE_VERIFY_FAILED",
-    "https://www.outdoornews.co.kr/rss/allArticle.xml": "SSL CERTIFICATE_VERIFY_FAILED",
-    "https://www.esquirekorea.co.kr/rss/allArticle.xml":"returns 0 items",
+    "https://www.vaticannews.va/ko.rss":                  "HTTP 404",
+    "https://news.cpbc.co.kr/rss/allArticle.xml":         "HTTP 403 AccessDenied",
+    "https://www.catholictimes.co.kr/rss/allArticle.xml": "HTTP 200 but 0 items",
+    "https://www.catholictimes.co.kr/rss":                "HTTP 404",
 }
 
 
