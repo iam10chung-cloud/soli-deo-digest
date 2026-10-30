@@ -1,0 +1,16 @@
+# Python 3.10+ (3.14에서도 동작 확인)
+#
+# opencv-python-headless 는 cp37-abi3 안정 ABI 바퀴로 배포되므로
+# Python 3.14 에서도 그대로 설치됩니다. 소스 빌드가 아닙니다.
+#
+# 상한(<5)은 의도적입니다. OpenCV 5 에서 cv2.CascadeClassifier 가 제거되어
+# 얼굴 검출이 조용히 실패합니다 (표지에 인물 사진이 들어갑니다).
+
+Pillow>=10.2
+requests>=2.31
+feedparser>=6.0
+beautifulsoup4>=4.12
+
+# 이미지 판별용 — 인물 사진·글자 많은 사진을 거르는 데 씁니다
+opencv-python-headless>=4.9,<5
+numpy>=1.26
