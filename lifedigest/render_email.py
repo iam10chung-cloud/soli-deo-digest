@@ -248,8 +248,8 @@ def render_email(articles: list[Article], issue: ComposedIssue,
     if not cover:
         masthead_html = (
             '<tr><td style="padding:30px 0 0 0;">'
-            '<div style="font-family:' + SERIF + ';font-size:64px;line-height:0.95;'
-            'font-weight:700;letter-spacing:-0.02em;color:' + INK + ';">' + MASTHEAD + '</div>'
+            '<div style="font-family:' + SERIF + ';font-size:46px;line-height:1.0;'
+            'font-weight:700;letter-spacing:-0.01em;color:' + INK + ';">' + MASTHEAD + '</div>'
             '</td></tr>'
             '<tr><td style="padding:14px 0 0 0;">'
             '<div style="font-family:' + MONO + ';font-size:12px;line-height:18px;'
@@ -352,12 +352,12 @@ def render_email(articles: list[Article], issue: ComposedIssue,
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
               <tr>
                 <td style="font-family:{MONO};font-size:11px;letter-spacing:0.2em;
-                    text-transform:uppercase;color:{ACCENT};font-weight:bold;">
-                  Vol. {issue_no:02d}
+                    text-transform:uppercase;color:{MUTED};">
+                  {date_kr}
                 </td>
                 <td align="right" style="font-family:{MONO};font-size:11px;
                     letter-spacing:0.16em;text-transform:uppercase;color:{MUTED};">
-                  {date_kr} &nbsp;·&nbsp; SEOUL
+                  SEOUL
                 </td>
               </tr>
             </table>
@@ -416,7 +416,7 @@ def render_email(articles: list[Article], issue: ComposedIssue,
                 <td align="right" style="padding:20px 0 0 0;font-family:{MONO};
                     font-size:10px;line-height:17px;letter-spacing:0.16em;
                     text-transform:uppercase;color:{MUTED};">
-                  {DESK_LABEL}
+                  {DESK_LABEL} &middot; VOL. {issue_no:02d}
                 </td>
               </tr>
             </table>
