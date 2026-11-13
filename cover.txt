@@ -1,4 +1,5 @@
-photo: assets/my-cover.jpg
+photo: assets/soli_cover_08.jpg
+
 
 # ─────────────────────────────────────────────────────────────
 #  Soli Deo 표지 지정
