@@ -133,8 +133,10 @@ def load_concept() -> dict:
 def _concept_sources() -> list[Source]:
     c = load_concept()
     out: list[Source] = []
+    # 2026-11-13 개정 (LIFE & No. 46 실측 반영): 컨셉 기사가 톤 점수 경쟁에서
+    # 밀리지 않게 base 0.5→1.2, 상한 3→5. 하드 블록은 그대로 적용된다.
     for i, q in enumerate(c["queries"], 1):
-        out.append(Source(f"concept_{i}", f"컨셉·{q}", _gn(f"{q} when:7d"), "query", 0.5, 3))
+        out.append(Source(f"concept_{i}", f"컨셉·{q}", _gn(f"{q} when:7d"), "query", 1.2, 5))
     return out
 
 
