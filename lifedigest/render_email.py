@@ -79,31 +79,42 @@ def esc(s: str) -> str:
     return html.escape(s or "", quote=True)
 
 
+def _is_concept(a: Article) -> bool:
+    """컨셉 검색(concept.txt)으로 들어온 기사인지 — 소스명 접두어로 판별한다."""
+    return (a.source_name or "").startswith("컨셉")
+
+
 def split_sections(articles: list[Article]) -> dict[str, list[Article]]:
-    """기사를 3개 섹션에 나눠 담는다 (각 2건 상한).
+    """기사를 3개 섹션에 나눠 담는다 (기본 각 2건 상한).
 
     - 테마 픽: 톤 점수 상위 2건. 컨셉 검색(concept.txt)으로 들어온 기사는
-      base 0.5에 신앙 가점이 더해지므로 자연스럽게 상위에 온다 — '컨셉이
+      base 1.2에 신앙 가점이 더해지므로 자연스럽게 상위에 온다 — '컨셉이
       먼저' 구조가 표면으로 나오는 지점이다.
     - 시선과 생각: 사회·교회·바티칸 계열 토픽.
     - 영성과 삶: 영성·묵상·전례 계열 토픽. '그 밖에'는 시선과 생각로 보낸다.
 
+    2026-11-14 개정 (Vol. 46 실측): 컨셉 기사는 대부분 '영성과 삶'으로 분류되는데
+    섹션 상한 2 때문에 아무리 많이 모여도 2개 슬롯만 받았다(컨셉 2/6). 컨셉 기사에
+    한해 영성과 삶 상한을 4로 완화한다 — 컨셉 주간에는 컨셉 기사가 섹션을 주도하고,
+    일반 소스 기사는 종전대로 2까지만 들어온다. 빈 섹션은 렌더러에서 건너뛴다.
+
     index 기반 배정: dataclass의 기본 eq는 필드가 같은 두 기사를 구분하지
     못하므로 멤버십 비교(a in bucket)를 쓰지 않는다. 편차 주(한 토픽 쏠림)에는
-    배치가 유동적이고 남는 기사는 잘린다 — limit 6 이면 2/2/2 가 정확히 채워진다.
+    배치가 유동적이고 남는 기사는 잘린다.
     """
     order = sorted(range(len(articles)), key=lambda i: -articles[i].tone_score)
     theme_ids = set(order[:2])
     out: dict[str, list[Article]] = {key: [] for key, _, _ in SECTIONS}
     for i in order:
         a = articles[i]
+        spirit_cap = 4 if _is_concept(a) else 2
         if i in theme_ids and len(out["theme"]) < 2:
             out["theme"].append(a)
-        elif a.topic == "spirit" and len(out["spirit"]) < 2:
+        elif a.topic == "spirit" and len(out["spirit"]) < spirit_cap:
             out["spirit"].append(a)
         elif len(out["society"]) < 2:
             out["society"].append(a)
-        elif len(out["spirit"]) < 2:
+        elif len(out["spirit"]) < spirit_cap:
             out["spirit"].append(a)
     return out
 
@@ -228,6 +239,8 @@ def render_email(articles: list[Article], issue: ComposedIssue,
     section_html = ""
     g = 0
     for key, head_kr, head_en in SECTIONS:
+        if not secs.get(key):
+            continue  # 빈 섹션은 헤더 없이 건너뛴다 (컨셉 쏠림 주 대비)
         bucket = secs.get(key) or []
         if not bucket:
             continue
