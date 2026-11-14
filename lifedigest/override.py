@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 # .life-cover is checked BEFORE cover.txt on purpose. Replacing the folder with
 # a fresh zip overwrites cover.txt (it ships in every release), which is how a
@@ -43,6 +43,7 @@ class Override:
     #   photo: 3      -> article 3 of the issue
     #   photo: 3.png  -> that image file
     photo: str = ""
+    sources: list = field(default_factory=list)
 
     @property
     def used(self) -> bool:
@@ -119,47 +120,74 @@ def _clean_photo(value: str) -> str:
 def _parse(text: str) -> Override:
     lines: list[str] = []
     photo = ""
-    # Collect every photo candidate, then choose by priority.
+
+    # Two jobs, one pass: collect the two content lines, and pick the photo.
     #
-    # Why not "first match wins": the file ships with commented examples like
-    #     #      photo: assets/covers/summer.png
-    #     #  photo: 로 지정하면 자동 검사를 건너뜁니다.
-    # Those parse to a path and to the word "로" respectively. Taking the last
-    # match set photo="로"; taking the first would silently adopt an example.
-    #
-    # Priority: an uncommented `photo:` line always wins, empty included — an
-    # empty one means "no photo, choose automatically". Only when no plain line
-    # exists do commented examples get considered, and then only if the value
-    # actually looks like a path.
+    # `photo:` is metadata and may appear anywhere, so it is skipped when
+    # counting content lines. Commented examples are considered only when no
+    # plain `photo:` line exists (see below).
     plain_photo = None      # value of an uncommented photo: line (may be "")
     commented = []          # values from commented examples
+
     for raw in (text or "").splitlines():
         line = raw.strip()
         if not line:
             continue
+
         is_comment = line.startswith("#")
         probe = line.lstrip("#").strip() if is_comment else line
-        if not probe.lower().startswith("photo:"):
+
+        if probe.lower().startswith("photo:"):
+            value = _clean_photo(probe.split(":", 1)[1].strip())
+            if is_comment:
+                if _looks_like_path(value):
+                    commented.append(value)
+            elif plain_photo is None:
+                plain_photo = value
             continue
-        value = _clean_photo(probe.split(":", 1)[1].strip())
+
+        # A comment that is not a photo line is explanatory text, not content.
+        # Reading it as a cover line is how the template's own instructions end
+        # up printed on the cover.
         if is_comment:
-            if _looks_like_path(value):
-                commented.append(value)
-        elif plain_photo is None:
-            plain_photo = value
+            continue
+
+        # Do NOT break after the second content line. The template places
+        # `photo:` BELOW the two text lines, so stopping early silently lost it.
+        # The file is a handful of lines; scan it all.
+        if len(lines) < 2:
+            lines.append(line)
 
     if plain_photo is not None:
         photo = plain_photo
     elif commented:
         photo = commented[0]
+
     cover = lines[0] if len(lines) > 0 else ""
     stand = lines[1] if len(lines) > 1 else ""
     return Override(cover_line=cover[:80], standfirst=stand[:160],
                     photo=(photo or "")[:200])
 
 def load(explicit: str | None = None) -> Override:
-    """Read the override file. Returns an empty Override if none is usable."""
+    """Read the override file(s), merging by field.
+
+    Returning the first usable file was wrong: once `.life-cover` gained
+    priority, a `.life-cover` holding only a cover line silently discarded the
+    photo path in `cover.txt`. The user then saw an article photo and no
+    explanation, because from the code's point of view nothing was specified.
+
+    So merge instead. Files are ordered most-specific first; for each field the
+    first non-empty value wins.
+    """
+    merged = Override()
+    sources = []
+
+    seen = set()
     for path in _candidate_paths(explicit):
+        real = os.path.realpath(path)
+        if real in seen:
+            continue
+        seen.add(real)
         try:
             with open(path, "r", encoding="utf-8") as fh:
                 parsed = _parse(fh.read())
@@ -167,10 +195,23 @@ def load(explicit: str | None = None) -> Override:
             continue
         except Exception:
             continue
-        if parsed.used:
-            parsed.source_path = getattr(parsed, "source_path", path)
-            return parsed
-    return Override()
+
+        if not parsed.used:
+            continue
+
+        if not merged.cover_line and parsed.cover_line:
+            merged.cover_line = parsed.cover_line
+        if not merged.standfirst and parsed.standfirst:
+            merged.standfirst = parsed.standfirst
+        if not merged.photo and parsed.photo:
+            merged.photo = parsed.photo
+        sources.append(os.path.basename(path))
+
+    if sources:
+        merged.source_path = sources[0]
+        merged.sources = sources
+
+    return merged
 
 
 def write_template(path: str, cover_line: str = "", standfirst: str = "") -> bool:
