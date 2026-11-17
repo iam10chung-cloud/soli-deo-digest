@@ -1,38 +1,28 @@
 name: Soli Deo Weekly
 
-# Friday 23:00 UTC = Saturday 08:00 KST — a Saturday-morning read, with room
-# for GitHub's known schedule delays. The LIFE & edition observed a 6.5-hour
-# delay on its Thursday 20:00 KST slot (No. 44 was sent at 02:18 KST Friday),
-# so the promise in the mail footer says "토요일 아침" — early is fine, late
-# within one morning is fine, and only a >13-hour delay would break it.
-#
-# NOTE: scheduled workflows run from the default branch only, and GitHub
-# disables schedules after 60 days of repository inactivity. Every run commits
-# .state/seen.json, which counts as activity, so the job keeps itself alive.
+# 2단계 발행 — 금요일 23:00 UTC(토 08:00 KST) 스케줄은 '초안'만 만들고
+# 발송하지 않는다. 초안이 커밋되면 draft/titles.txt 의 제목을 고치고,
+# Actions → Run workflow → stage: publish 로 발송한다.
 on:
   schedule:
     - cron: "0 23 * * 5"
   workflow_dispatch:
     inputs:
+      stage:
+        description: "draft=초안 저장 / publish=초안 발행(발송)"
+        type: choice
+        options: ["draft", "publish"]
+        default: "draft"
       dry_run:
-        description: "수집·필터만 실행 (발송/이력 기록 안 함)"
+        description: "publish 단계에서 발송·이력 없이 렌더만"
         type: boolean
         default: false
       explain:
         description: "탈락 사유 출력"
         type: boolean
         default: true
-      explain_titles:
-        description: "제목 폭 검사 출력"
-        type: boolean
-        default: false
-      voice:
-        description: "제목 음성"
-        type: choice
-        options: ["", "sensory", "quiet", "poetic"]
-        default: ""
       limit:
-        description: "이번 호 기사 수 (기본 6 = 3개 섹션 × 2건)"
+        description: "초안 기사 수 (기본 6)"
         type: string
         default: "6"
 
@@ -42,17 +32,11 @@ concurrency:
 
 jobs:
   digest:
-    # A friendly name in the Actions list, so a running job reads as
-    # "Soli Deo 주간호 만들기" rather than "digest" — the run takes ~3 minutes
-    # and an unnamed job looks stalled.
     name: "Soli Deo 주간호 만들기"
-
     runs-on: ubuntu-latest
     timeout-minutes: 20
-
     permissions:
-      contents: write        # required to commit .state/seen.json back
-
+      contents: write
     steps:
       - name: 저장소 가져오기
         uses: actions/checkout@v4
@@ -64,138 +48,90 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      # A step per phase. The job takes about three minutes, and a single long
-      # step shows nothing until it finishes — which reads as a hang. Splitting
-      # the install out gives an early "this is working" signal in the UI.
       - name: 의존성 설치
         run: pip install -r requirements.txt
 
-      # ─────────────────────────────────────────────────────────────
-      # Build the command line.
-      #
-      # `inputs.*` is ONLY defined for workflow_dispatch. On a scheduled run
-      # those contexts are empty, so every check below compares against ""
-      # rather than assuming the key exists — evaluating `inputs.dry_run`
-      # as a boolean directly would fail the scheduled run.
-      # ─────────────────────────────────────────────────────────────
-      - name: 수집 · 편집 · 발송
-        id: build
+      - name: 초안 만들기 또는 발행
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           MAIL_ID: ${{ secrets.MAIL_ID }}
           MAIL_PASS: ${{ secrets.MAIL_PASS }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
+          STAGE: ${{ inputs.stage }}
           DRY_RUN: ${{ inputs.dry_run }}
           EXPLAIN: ${{ inputs.explain }}
-          EXPLAIN_TITLES: ${{ inputs.explain_titles }}
-          VOICE: ${{ inputs.voice }}
           LIMIT: ${{ inputs.limit }}
         run: |
           set -euo pipefail
-          ARGS=""
-          if [ "${DRY_RUN:-}" = "true" ]; then
-            ARGS="$ARGS --dry-run"
-          fi
-          if [ "${EXPLAIN_TITLES:-}" = "true" ]; then
-            ARGS="$ARGS --explain-titles"
-          fi
-          if [ -n "${VOICE:-}" ]; then
-            ARGS="$ARGS --voice ${VOICE}"
-          fi
-          if [ -n "${LIMIT:-}" ]; then
-            ARGS="$ARGS --limit ${LIMIT}"
+          STAGE="${STAGE:-draft}"
+          if [ "$STAGE" = "publish" ]; then
+            ARGS="--publish --explain --titles draft/titles.txt --out news_output"
+            if [ "${DRY_RUN:-}" = "true" ]; then
+              ARGS="$ARGS --dry-run"
+            else
+              ARGS="$ARGS --email --commit-history"
+            fi
           else
-            ARGS="$ARGS --limit 6"
+            ARGS="--save --limit ${LIMIT:-6} --state-dir .state"
+            if [ "${EXPLAIN:-true}" != "false" ]; then
+              ARGS="$ARGS --explain"
+            fi
           fi
-          if [ "${EXPLAIN:-true}" != "false" ]; then
-            ARGS="$ARGS --explain"
-          fi
-          if [ "${DRY_RUN:-}" != "true" ]; then
-            ARGS="$ARGS --email --commit-history"
-          fi
-
-          echo "running: python life_digest.py ${ARGS}"
-          echo ""
-
-          # `python -u` for unbuffered output: the run is long, and buffered
-          # stdout means the log stays blank until the process exits — exactly
-          # the "did it hang?" feeling this is meant to remove.
+          echo "running: python draft_flow.py ${ARGS}"
           set +e
-          python -u life_digest.py ${ARGS} 2>&1 | tee /tmp/digest.log
+          python -u draft_flow.py ${ARGS} 2>&1 | tee /tmp/digest.log
           STATUS=${PIPESTATUS[0]}
           set -e
-
           {
-            echo "### 진단"
+            echo "### 이번 호 초안"
             echo
-            if grep -q "\[IMG\]" /tmp/digest.log; then
-              echo '```'
-              grep "\[IMG\]" /tmp/digest.log || true
-              echo '```'
-            fi
-            if grep -q "표지 사진 출처" /tmp/digest.log; then
-              grep "표지 사진 출처" /tmp/digest.log || true
-            fi
+            grep -E "^  [0-9]{2}  " /tmp/digest.log || echo "_초안이 만들어지지 않았습니다. 위 로그를 확인하세요._"
           } >> "$GITHUB_STEP_SUMMARY"
-
           exit ${STATUS}
 
-      - name: 산출물 보관
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: solideo-vol-${{ github.run_number }}
-          path: news_output/
-          if-no-files-found: warn
-          retention-days: 30
-
-      - name: 이력 기록
+      - name: 기록 커밋 (초안 또는 발송 이력)
         if: success()
         env:
-          DRY_RUN: ${{ inputs.dry_run }}
+          STAGE: ${{ inputs.stage }}
         run: |
           set -euo pipefail
-          if [ "${DRY_RUN:-}" = "true" ]; then
-            echo "dry run — history not committed"
-            exit 0
-          fi
-          if [ ! -f .state/seen.json ]; then
-            echo "no history file produced"
-            exit 0
-          fi
-
+          STAGE="${STAGE:-draft}"
           git config user.name  "solideo-digest-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .state/seen.json
-
-          if git diff --cached --quiet; then
-            echo "history unchanged"
-            exit 0
+          if [ "$STAGE" = "publish" ]; then
+            if [ ! -f .state/seen.json ]; then
+              echo "no history file produced"; exit 0
+            fi
+            git add .state/seen.json
+            MSG="chore(state): record issue for $(date -u +%Y-%m-%d)"
+          else
+            if [ ! -f draft/issue.json ]; then
+              echo "no draft produced"; exit 0
+            fi
+            git add draft/
+            MSG="chore(draft): stage issue draft for $(date -u +%Y-%m-%d)"
           fi
-
-          git commit -m "chore(state): record issue for $(date -u +%Y-%m-%d) [skip ci]"
-
+          if git diff --cached --quiet; then
+            echo "nothing changed"; exit 0
+          fi
+          git commit -m "$MSG [skip ci]"
           for attempt in 1 2 3; do
             if git push; then
-              echo "history pushed"
+              echo "pushed"
               exit 0
             fi
             echo "push failed (attempt $attempt) — rebasing"
             git pull --rebase --autostash || true
           done
-          echo "::warning::could not push history after 3 attempts"
+          echo "::warning::could not push after 3 attempts"
           exit 0
 
-      - name: 결과 요약
+      - name: 산출물 보관
         if: always()
-        run: |
-          {
-            echo "## Soli Deo — 이번 주의 호"
-            echo
-            if ls news_output/*.md >/dev/null 2>&1; then
-              head -30 news_output/*.md
-            else
-              echo "_호가 생성되지 않았습니다. 위 로그를 확인하세요._"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+        uses: actions/upload-artifact@v4
+        with:
+          name: solideo-${{ github.run_number }}
+          path: news_output/
+          if-no-files-found: warn
+          retention-days: 30
