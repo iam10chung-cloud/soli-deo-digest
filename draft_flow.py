@@ -125,11 +125,11 @@ def load_draft(path: str = "draft/issue.json"):
     return arts, data.get("concept", "")
 
 
-def apply_title_overrides(articles: list, path: str = "draft/titles.txt") -> list[str]:
-    """titles.txt 의 `NN|새 제목` 을 반영한다. 적용된 개수를 돌려준다."""
+def apply_title_overrides(articles: list, path: str = "draft/titles.txt") -> dict[int, str]:
+    """titles.txt 의 `NN|새 제목` 을 반영한다. {기사번호: 새 제목} 을 돌려준다."""
     if not os.path.exists(path):
-        return []
-    applied = []
+        return {}
+    applied = {}
     pat = re.compile(r"^\s*(\d{1,2})\s*\|\s*(\S.*?)\s*$")
     for ln in open(path, encoding="utf-8"):
         if ln.strip().startswith("#") or "|" not in ln:
@@ -145,7 +145,7 @@ def apply_title_overrides(articles: list, path: str = "draft/titles.txt") -> lis
                 a.korean_title = ""      # compose 가 새 제목으로 다시 짓게
                 a.title_variants = {}
                 a.digest_note = ""
-                applied.append(f"{idx:02d} → {new_title}")
+                applied[idx] = new_title
     return applied
 
 
@@ -166,13 +166,16 @@ def draft_publish(args) -> int:
 
     picked, concept_text = load_draft()
     _say(quiet, f"초안 로드  {len(picked)}편  (저장: {issue_date})")
+    edited: dict[int, str] = {}
     for path in (args.titles, "draft/titles.txt"):
         if os.path.exists(path):
-            for line in apply_title_overrides(picked, path):
-                _say(quiet, f"  제목 수정  {line}")
+            edited = apply_title_overrides(picked, path)
+            for i in sorted(edited):
+                _say(quiet, f"  제목 수정  {i:02d} → {edited[i]}")
             break
 
-    issue_no = args.issue_no or history_mod.next_issue_no(history_mod.History(args.state_dir))
+    from life_digest import next_issue_no  # life_digest.py 에 정의된 호 번호 산출 함수
+    issue_no = args.issue_no or next_issue_no(history_mod.History(args.state_dir))
 
     # ── images ──
     images = None
@@ -196,16 +199,21 @@ def draft_publish(args) -> int:
         _art = picked[_pidx - 1]
         _anchor = (getattr(_art, "korean_title", "")
                    or getattr(_art, "title_key", "") or getattr(_art, "title", ""))
-    issue = compose_mod.compose(picked, prefer=args.provider, allow_llm=not args.no_llm,
-                                voice=args.voice, anchor_title=_anchor,
-                                concept_text=concept_text)
-
+    issue = compose_mod.compose(picked, prefer=args.provider,
+                                allow_llm=not args.no_llm, voice=args.voice,
+                                anchor_title=_anchor)
     # 직접 지정한 표지 문구가 최우선 (life_digest 와 동일 규칙)
     ov = override_mod.load(args.cover)
     if ov.used and ov.cover_line:
         issue.cover_line, issue.cover_source = ov.cover_line, "manual"
         if ov.standfirst:
             issue.standfirst = ov.standfirst
+    # 에디터가 다듬은 제목은 모든 표면(이메일·웹·md)에서 그대로 나간다 — 변형 재생성·예산 잘림 없음
+    for i, t in edited.items():
+        if 1 <= i <= len(picked):
+            issue.titles_web[i - 1] = t
+            issue.titles_email[i - 1] = t
+            issue.titles_md[i - 1] = t
     _say(quiet, f"카피  {issue.engine}  \"{issue.cover_line}\"")
 
     if images is not None:
@@ -234,8 +242,7 @@ def draft_publish(args) -> int:
             disk_paths[cid] = "img/" + name
 
     email_disk = render_email.render_email(picked, issue, issue_no, issue_date,
-                                           images=images, file_paths=disk_paths,
-                                           next_week=concept_text if False else _next_week_safe())
+                                           images=images, file_paths=disk_paths)
     email_html = render_email.render_email(picked, issue, issue_no, issue_date, images=images)
     os.makedirs(args.out, exist_ok=True)
     stamp = started.strftime("%Y%m%d_%H%M%S")
