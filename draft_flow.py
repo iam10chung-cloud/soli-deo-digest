@@ -56,6 +56,21 @@ def draft_save(args) -> int:
     raw = collect_mod.collect(sources)
     _say(quiet, f"수집  {len(raw)}건  [{datetime.now(KST):%H:%M:%S}]")
 
+    # 커뮤니티·UGC 출처는 매거진 후보에서 제외한다 — 게시물이 사라지면
+    # READ 링크가 차단 페이지로 이어지고 톤도 맞지 않는다.
+    _UGC_HOSTS = ("pann.nate.com", "cafe.naver.com", "m.cafe.naver.com",
+                  "kin.naver.com", "dcinside.com", "theqoo.net", "instiz.net",
+                  "m.cafe.daum.net", "samjohn.com", "coolenjoy.com")
+    def _is_ugc(a):
+        hay = ((getattr(a, "source_domain", "") or "") + " " +
+               (getattr(a, "link", "") or "")).lower()
+        return any(h in hay for h in _UGC_HOSTS)
+    _ugc = [a for a in raw if _is_ugc(a)]
+    raw = [a for a in raw if not _is_ugc(a)]
+    if _ugc:
+        _say(quiet, f"커뮤니티 출처 제외  {len(_ugc)}건  "
+                    f"({', '.join((getattr(a, 'source_domain', '') or '?') for a in _ugc[:3])})")
+
     kept, dropped = tone_mod.apply_tone_filter(raw)
     _say(quiet, f"톤필터  통과 {len(kept)} / 탈락 {len(dropped)}")
     if args.explain:
