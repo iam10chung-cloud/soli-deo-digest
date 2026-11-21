@@ -214,6 +214,21 @@ def draft_publish(args) -> int:
             issue.titles_web[i - 1] = t
             issue.titles_email[i - 1] = t
             issue.titles_md[i - 1] = t
+
+    # 제목 아래 작은 글씨(노트)가 원제나 원문 요약을 그대로 반복하면 지운다 —
+    # 렌더러는 노트가 있을 때만 줄을 그리므로, 빈 노트는 아예 표시되지 않는다.
+    # LLM이 실제로 쓴 미리보기 문장은 내용이 달라 남는다.
+    def _norm(x: str) -> str:
+        return re.sub(r"[^0-9A-Za-z가-힣]", "", x or "")
+    for a in picked:
+        nn = _norm(a.digest_note)
+        if not nn:
+            continue
+        for other in (a.title, a.summary_raw):
+            oo = _norm(other)
+            if oo and (oo == nn or oo in nn or nn in oo):
+                a.digest_note = ""
+                break
     _say(quiet, f"카피  {issue.engine}  \"{issue.cover_line}\"")
 
     if images is not None:
