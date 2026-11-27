@@ -140,6 +140,9 @@ HARD_BLOCKS: list[Rule] = [
 # PENALTIES — soft. Things that are usually not magazine copy but might be.
 # ---------------------------------------------------------------------------
 PENALTIES: list[Rule] = [
+    Rule("pr_event", r"시상식|최우수상|우수상|장려상|감사패|상패|위촉식|감사장|MOU|업무협약|협약식|참관단|워크숍|간담회|공유회", -1.6, "유한킴벌리, 지속가능 경영의 실천과 소통"),
+    Rule("pr_corp", r"지속가능\s*경영|ESG\s*경영|윤리경영|고객감동|고객만족|기업의\s*사회적|신제품\s*출시|브랜드\s*캠페인", -1.6, "기업의 사회적 가치 실천에 나섰다"),
+    Rule("pr_release", r"방안을?\s*공유|방안을?\s*모색|나서기로|일환으로", -1.6, "분석 방안 공유회를 개최했다"),
     # Clickbait: a quoted question, or trailing ellipsis followed by a reveal.
     Rule("clickbait_q", r"[?？]\s*$", -0.7, "하느님은 왜 이런 일을 허락하실까?"),
     Rule("ellipsis", r"…|\.\.\.", -0.35, "무턱대고 기도하면 답이 온다…전문가가"),
