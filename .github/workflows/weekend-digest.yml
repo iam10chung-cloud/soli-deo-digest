@@ -3,6 +3,11 @@ name: Soli Deo Weekly
 # 2단계 발행 — 금요일 23:00 UTC(토 08:00 KST) 스케줄은 '초안'만 만들고
 # 발송하지 않는다. 초안이 커밋되면 draft/titles.txt 의 제목을 고치고,
 # Actions → Run workflow → stage: publish 로 발송한다.
+#
+# 발행이 성공하면 렌더된 호 HTML을 docs/issues/ 로 복사해 GitHub Pages
+# 공개 아카이브(호 목록 포함)를 자동 갱신한다.
+# 저장소 Settings → Pages → Branch: main / docs 로 켜면
+# https://iam10chung-cloud.github.io/soli-deo-digest/ 에서 누구나 열람 가능.
 on:
   schedule:
     - cron: "0 23 * * 5"
@@ -125,6 +130,94 @@ jobs:
             git pull --rebase --autostash || true
           done
           echo "::warning::could not push after 3 attempts"
+          exit 0
+
+      # 발행 성공 시에만: 이번 호 HTML을 docs/issues/에 연도월일 이름으로
+      # 보관하고, docs/index.html 에 호 목록을 다시 그려 커밋·푸시한다.
+      # GitHub Pages(main 브랜치 /docs)가 이 폴더를 그대로 서빙한다.
+      - name: 공개 아카이브 갱신 (GitHub Pages)
+        if: success()
+        env:
+          STAGE: ${{ inputs.stage }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          STAGE="${STAGE:-draft}"
+          if [ "$STAGE" != "publish" ] || [ "${DRY_RUN:-}" = "true" ]; then
+            echo "publish 실행이 아니므로 pages 갱신 생략"; exit 0
+          fi
+          SRC=$(ls -t news_output/*_email.html 2>/dev/null | head -1 || true)
+          if [ -z "$SRC" ]; then
+            echo "발행 HTML이 없어 pages 갱신 생략"; exit 0
+          fi
+          mkdir -p docs/issues
+          STAMP=$(basename "$SRC" _email.html)
+          STAMP=${STAMP#issue_}
+          cp "$SRC" "docs/issues/${STAMP}.html"
+          python3 - <<'PY'
+          import datetime, glob, html, os
+          MAG = "Soli Deo"
+          TAG = "매주 토요일, 한 주의 여섯 편"
+          issues = []
+          for p in glob.glob("docs/issues/*.html"):
+              s = os.path.basename(p)[:-5]
+              try:
+                  d = datetime.date(int(s[:4]), int(s[4:6]), int(s[6:8]))
+                  label = f"{d.year}. {d.month:02d}. {d.day:02d}. 발행"
+              except ValueError:
+                  label = s
+              issues.append((label, s))
+          issues.sort(reverse=True)
+          items = "\n".join(
+              f'        <li><a href="issues/{s}.html">{html.escape(label)}</a></li>'
+              for label, s in issues)
+          page = f"""<!doctype html>
+          <html lang="ko">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>{html.escape(MAG)}</title>
+            <style>
+              body {{ font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+                     max-width: 640px; margin: 8vh auto; padding: 0 24px;
+                     color: #1a1a1a; line-height: 1.6; }}
+              h1 {{ font-size: 1.7rem; margin-bottom: 4px; letter-spacing: 0.02em; }}
+              p.sub {{ color: #777; margin-top: 0; }}
+              ul {{ list-style: none; padding: 0; }}
+              li {{ border-bottom: 1px solid #eee; padding: 12px 4px; }}
+              a {{ color: #1a1a1a; text-decoration: none; }}
+              a:hover {{ text-decoration: underline; }}
+              .note {{ color: #aaa; font-size: 0.85rem; }}
+            </style>
+          </head>
+          <body>
+            <h1>{html.escape(MAG)}</h1>
+            <p class="sub">{html.escape(TAG)}</p>
+            <ul>
+          {items}
+            </ul>
+            <p class="note">매주 발행 시 이 목록에 새 호가 자동으로 추가됩니다.</p>
+          </body>
+          </html>
+          """
+          open("docs/index.html", "w", encoding="utf-8").write(page)
+          PY
+          git config user.name  "solideo-digest-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs
+          if git diff --cached --quiet; then
+            echo "pages 변경 없음"; exit 0
+          fi
+          git commit -m "chore(pages): publish issue archive [skip ci]"
+          for attempt in 1 2 3; do
+            if git push; then
+              echo "pages pushed"
+              exit 0
+            fi
+            echo "push failed (attempt $attempt) — rebasing"
+            git pull --rebase --autostash || true
+          done
+          echo "::warning::could not push pages after 3 attempts"
           exit 0
 
       - name: 산출물 보관
