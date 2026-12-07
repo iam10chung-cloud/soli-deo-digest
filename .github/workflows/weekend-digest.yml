@@ -154,6 +154,13 @@ jobs:
           STAMP=$(basename "$SRC" _email.html)
           STAMP=${STAMP#issue_}
           cp "$SRC" "docs/issues/${STAMP}.html"
+          # 표지 사진은 렌더 시 news_output/img/ 아래로 저장되고 호 HTML은
+          # img/<파일> 상대경로로 참조하므로, 폴더째 함께 복사해야 사이트에서
+          # 표지가 보인다. 파일명이 해시라 호가 달라져도 겹치지 않는다.
+          if [ -d news_output/img ]; then
+            mkdir -p docs/issues/img
+            cp -r news_output/img/. docs/issues/img/
+          fi
           python3 - <<'PY'
           import datetime, glob, html, os
           MAG = "Soli Deo"
