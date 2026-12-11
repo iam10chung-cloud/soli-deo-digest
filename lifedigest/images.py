@@ -38,14 +38,14 @@ import re
 
 # Brand values, duplicated from the SOLI DEO design system so this module has no
 # CSS dependency. Keep in sync with colors_and_type.css.
-PAPER = (248, 244, 235)
-PAPER_2 = (241, 235, 221)
-INK = (34, 32, 27)
-INK_2 = (74, 70, 60)
-INK_3 = (119, 112, 95)
-RULE = (213, 202, 180)
-PERSIMMON = (210, 96, 58)
-PINE = (71, 107, 82)
+PAPER = (240, 233, 220)
+PAPER_2 = (229, 220, 203)
+INK = (35, 27, 21)
+INK_2 = (65, 54, 45)
+INK_3 = (122, 110, 96)
+RULE = (211, 200, 180)
+PERSIMMON = (92, 54, 73)
+PINE = (70, 86, 67)
 
 # Filled in when a forced cover photo could not be used, so the CLI can say why
 # instead of silently choosing something else.
@@ -506,13 +506,12 @@ def make_cover(cover_line: str, standfirst: str, issue_label: str,
             d.text((x, pad - 4), ch, font=meta_font, fill=INK_3)
             x += d.textlength(ch, font=meta_font) + 1.6 * scale
 
-        # headline
-        head_font = _font(max(20, int(34 * scale)), bold=True)
-        lines = _wrap(d, cover_line, head_font, width - pad * 2)[:2]
+        # headline (honours explicit `|` manual line breaks)
+        head_font, lines, lh = _fit_cover_lines(d, cover_line, width - pad * 2, scale)
         y = pad + int(34 * scale)
         for line in lines:
             d.text((pad, y), line, font=head_font, fill=INK)
-            y += int(41 * scale)
+            y += lh
 
         # rule + standfirst
         y += 6
@@ -664,6 +663,25 @@ def collect_images(articles, issue, issue_label: str,
             result["spare_photo"] = spare
             photo = spare
             result["photo_from"] = "spare (편성 외)"
+
+    if photo:
+        result["raw_cover_photo"] = photo
+        clean_cov = _make_clean_cover(photo)
+        if clean_cov:
+            result["cover_clean"] = clean_cov
+        if forced is not None:
+            result["cover_source"] = "forced-photo"
+        elif result.get("forced_photo_failed"):
+            result["cover_source"] = "auto-fallback"
+        elif result.get("spare_photo") is photo:
+            result["cover_source"] = "spare"
+        else:
+            result["cover_source"] = "photo"
+
+    if not want_cover:
+        # Preserve raw_cover_photo and cover_clean so finish_cover() draws the
+        # real cover line and standfirst once compose/override finishes.
+        return result
 
     if photo:
         preview = _overlay_type(photo, issue.cover_line, issue.standfirst, issue_label)
@@ -1165,6 +1183,67 @@ def _crop_to(img, ratio: float):
     return img.crop((0, top, w, top + new_h))
 
 
+def _make_clean_cover(photo: bytes, max_w: int = 1200,
+                      ratio: float = 16 / 10) -> tuple[str, bytes] | None:
+    """Produce a clean, text-free cropped JPEG for the web reader hero & newsstand."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return None
+    try:
+        img = Image.open(io.BytesIO(photo))
+        img.load()
+        if img.mode != "RGB":
+            img = img.convert("RGB")
+        target = min(img.width, max_w)
+        if img.width > target:
+            hh = round(img.height * target / img.width)
+            img = img.resize((target, hh), Image.LANCZOS)
+        img = _crop_to(img, ratio)
+        out = io.BytesIO()
+        img.save(out, "JPEG", quality=88, optimize=True, progressive=True)
+        data = out.getvalue()
+        return (f"cover-clean-{_sha(data)}@life-and", data)
+    except Exception:
+        return None
+
+
+def _fit_cover_lines(d, cover_line: str, max_w: int, scale: float):
+    """Wrap a cover headline, honouring manual `|` breaks and preventing mid-phrase clipping."""
+    text = (cover_line or "").strip()
+    if not text:
+        f = _font(max(20, int(34 * scale)), bold=True)
+        return f, [], int(42 * scale)
+
+    explicit = "|" in text
+    segments = [s.strip() for s in text.split("|") if s.strip()] if explicit else [text]
+    sizes = (34, 31, 28, 25)
+    chosen_font = _font(max(18, int(25 * scale)), bold=True)
+    chosen_lines: list[str] = []
+    chosen_size = 25
+    max_lines = 3 if explicit else 2
+
+    for sz in sizes:
+        font = _font(max(18, int(sz * scale)), bold=True)
+        wrapped: list[str] = []
+        for seg in segments:
+            wrapped.extend(_wrap(d, seg, font, max_w) or [seg])
+        chosen_font, chosen_lines, chosen_size = font, wrapped, sz
+        if explicit:
+            if len(wrapped) <= min(3, max(len(segments), 2)):
+                break
+        elif len(wrapped) <= 2:
+            break
+
+    if len(chosen_lines) > 3:
+        chosen_lines = chosen_lines[:3]
+    elif not explicit and len(chosen_lines) > max_lines:
+        chosen_lines = chosen_lines[:3]
+
+    lh = int(chosen_size * 1.24 * scale)
+    return chosen_font, chosen_lines, lh
+
+
 def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
                   issue_label: str, width: int | None = None) -> bytes | None:
     """Draw the magazine furniture over a photograph.
@@ -1231,19 +1310,19 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
         bot_lum = mean_lum(bot_box)
 
         # 0 at black, 1 at white. Bright regions need a stronger scrim.
-        def need(lum, floor=0.42, span=0.58):
-            return floor + span * min(1.0, max(0.0, lum / 210.0))
+        def need(lum, floor=0.48, span=0.52):
+            return floor + span * min(1.0, max(0.0, lum / 205.0))
 
-        top_strength = need(top_lum)
-        bot_strength = need(bot_lum)
+        top_strength = need(top_lum, floor=0.44, span=0.56)
+        bot_strength = need(bot_lum, floor=0.56, span=0.44)
 
         scrim = Image.new("L", (1, h), 0)
         sd = ImageDraw.Draw(scrim)
 
-        bottom_start = int(h * 0.42)
+        bottom_start = int(h * 0.36)
         for y in range(bottom_start, h):
             t = (y - bottom_start) / max(1, h - bottom_start)
-            sd.point((0, y), fill=int(238 * bot_strength * (t ** 1.30)))
+            sd.point((0, y), fill=min(246, int(244 * bot_strength * (t ** 1.24))))
 
         top_end = int(h * 0.34)
         for y in range(0, top_end):
@@ -1295,22 +1374,33 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
         # cover line, bottom-anchored above the standfirst
         # Cover line stays at 34. It is the story title, not the logo; the
         # masthead should be the loudest element and the headline the second.
-        head_font = _font(int(34 * scale), bold=True)
-        lines = _wrap(d, cover_line, head_font, w - pad * 2)[:2]
-        lh = int(41 * scale)
+        head_font, lines, lh = _fit_cover_lines(d, cover_line, w - pad * 2, scale)
         sf_font = _font(max(10, int(12 * scale)))
-        sf_lines = _wrap(d, standfirst, sf_font, w - pad * 2)[:1]
+        sf_lines = _wrap(d, standfirst, sf_font, w - pad * 2)[:2] if (standfirst or "").strip() else []
+        sf_lh = int(19 * scale)
+        bar_gap = int(14 * scale) if lines else 0
 
-        block_h = lh * len(lines) + int(10 * scale) + int(20 * scale) * len(sf_lines)
-        y = h - pad - block_h
+        block_h = bar_gap + lh * len(lines) + (int(8 * scale) if lines and sf_lines else 0) + sf_lh * len(sf_lines)
+        y = max(pad + int(68 * scale), h - pad - block_h)
+
+        if lines:
+            _first_top = d.textbbox((pad, y + bar_gap), lines[0], font=head_font)[1]
+            bar_w = max(22, int(34 * scale))
+            bar_h = max(2, int(2 * scale))
+            bar_y = max(pad + int(60 * scale), _first_top - int(12 * scale))
+            d.rectangle([pad, bar_y, pad + bar_w, bar_y + bar_h], fill=(216, 190, 202))
+            y += bar_gap
 
         for line in lines:
+            d.text((pad + 1, y + 1), line, font=head_font, fill=(18, 16, 14))
             d.text((pad, y), line, font=head_font, fill=(253, 251, 246))
             y += lh
-        y += int(6 * scale)
+        if lines and sf_lines:
+            y += int(6 * scale)
         for line in sf_lines:
-            d.text((pad, y), line, font=sf_font, fill=(226, 220, 207))
-            y += int(20 * scale)
+            d.text((pad + 1, y + 1), line, font=sf_font, fill=(18, 16, 14))
+            d.text((pad, y), line, font=sf_font, fill=(230, 224, 212))
+            y += sf_lh
 
         out = io.BytesIO()
         img.save(out, "JPEG", quality=90, optimize=True, progressive=True)
@@ -1330,7 +1420,7 @@ def finish_cover(images: dict, issue, issue_label: str) -> None:
     if images.get("cover"):
         return
 
-    photo = images.get("spare_photo")
+    photo = images.get("raw_cover_photo") or images.get("spare_photo")
     if photo is None:
         big = images.get("_big") or {}
         idx = images.get("photo_article")
@@ -1340,6 +1430,10 @@ def finish_cover(images: dict, issue, issue_label: str) -> None:
             photo = next(iter(big.values()))
 
     if photo:
+        if not images.get("cover_clean"):
+            clean_cov = _make_clean_cover(photo)
+            if clean_cov:
+                images["cover_clean"] = clean_cov
         preview = _overlay_type(photo, issue.cover_line, issue.standfirst, issue_label)
         if preview:
             small = _reencode(preview, max_w=600, quality=86)
@@ -1347,7 +1441,9 @@ def finish_cover(images: dict, issue, issue_label: str) -> None:
                 images["cover_preview"] = preview
                 images["cover"] = (f"cover-{_sha(small)}@life-and", small)
                 images["cover_source"] = images.get("cover_source") or "photo"
+                images.pop("_big", None)
                 return
+    images.pop("_big", None)
 
     try:
         built = make_cover(issue.cover_line, issue.standfirst, issue_label)
