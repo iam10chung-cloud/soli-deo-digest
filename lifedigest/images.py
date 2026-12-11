@@ -1375,9 +1375,11 @@ def _overlay_type(photo: bytes, cover_line: str, standfirst: str,
         # Cover line stays at 34. It is the story title, not the logo; the
         # masthead should be the loudest element and the headline the second.
         head_font, lines, lh = _fit_cover_lines(d, cover_line, w - pad * 2, scale)
+        # Email renders the full standfirst cleanly in the THIS ISSUE deck right
+        # below the cover image, so omit tiny duplicate body copy on the photo.
         sf_font = _font(max(10, int(12 * scale)))
-        sf_lines = _wrap(d, standfirst, sf_font, w - pad * 2)[:2] if (standfirst or "").strip() else []
-        sf_lh = int(19 * scale)
+        sf_lines = []
+        sf_lh = 0
         bar_gap = int(14 * scale) if lines else 0
 
         block_h = bar_gap + lh * len(lines) + (int(8 * scale) if lines and sf_lines else 0) + sf_lh * len(sf_lines)
