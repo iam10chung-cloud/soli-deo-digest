@@ -5,31 +5,41 @@
 
     python draft_flow.py --save        # 1단계: 수집·선별만 — draft/issue.json + draft/titles.txt
                                        #        (스케줄이 자동으로 돌린다. 발송 없음)
-    python draft_flow.py --publish     # 2단계: 초안을 읽고 → titles.txt 로 제목을 다듬고 → 발송
+    python draft_flow.py --publish     # 2단계: 초안을 읽고 → titles.txt·cover.txt 반영 → 발송
                                        #        (Actions 에서 수동 실행)
 
 편집 흐름:
-    1. 목요일 밤(또는 금요일 밤) 스케줄이 초안을 만들어 저장소에 커밋한다.
-    2. GitHub 에서 draft/titles.txt 를 연다 — `NN|제목` 줄의 제목을 자유롭게 고친다.
-       (고치고 싶은 것만 고치면 된다. 지우면 원래 제목이 나간다.)
-    3. Actions → Run workflow → stage: publish → 발송.
+    1. 스케줄이 초안을 만들어 저장소에 커밋한다.
+    2. GitHub 에서 draft/titles.txt 를 연다:
+       - `NN| 제목` 의 제목을 고치면 그 제목으로 발행된다.
+       - 싣지 않을 기사는 그 줄을 통째로 지우거나 맨 앞에 `#` 을 붙인다.
+       - (안전장치: 모든 줄을 실수로 지우면 원래 초안을 전부 유지한다.)
+    3. cover.txt 에서 표지 문구(`|` 로 줄바꿈), 사진(`photo:`),
+       커버스토리 번호(`lead: NN`, 삭제 전 원래 번호 기준)를 고칠 수 있다.
+    4. Actions → Run workflow → stage: publish → 발송 및 웹 매거진 갱신.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
 import re
 import sys
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
 
 KST = timezone(timedelta(hours=9))
 
+# 공개 GitHub Pages 주소 (이메일의 '웹 매거진으로 보기' 링크에 사용)
+SITE_BASE_URL = "https://iam10chung-cloud.github.io/soli-deo-digest/"
+
 # Article → JSON → Article. dataclass 의 모든 문자열/숫자 필드를 오갈 수 있게.
-_ART_SIMPLE = ("title", "link", "source_name", "source_key", "source_kind",
-               "base_score", "summary_raw", "body", "source_domain",
-               "topic", "tone_score", "tone_verdict", "digest_note")
+_ART_SIMPLE = (
+    "title", "link", "source_name", "source_key", "source_kind",
+    "base_score", "summary_raw", "body", "source_domain",
+    "topic", "tone_score", "tone_verdict", "digest_note",
+)
 
 
 def _say(quiet, *a):
@@ -37,14 +47,19 @@ def _say(quiet, *a):
         print(*a, flush=True)
 
 
+def _clean_line(text: str) -> str:
+    cleaned = re.sub(r"\s*\|\s*", " ", text or "")
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
+
+
 # ─────────────────────────────────────────────────────────────
 # 1단계 — 초안 저장
 # ─────────────────────────────────────────────────────────────
 def draft_save(args) -> int:
     from lifedigest import collect as collect_mod
-    from lifedigest import tone as tone_mod
     from lifedigest import history as history_mod
-    from lifedigest.sources import sources_for, load_concept
+    from lifedigest import tone as tone_mod
+    from lifedigest.sources import load_concept, sources_for
 
     quiet = getattr(args, "quiet", False)
     started = datetime.now(KST)
@@ -58,13 +73,17 @@ def draft_save(args) -> int:
 
     # 커뮤니티·UGC 출처는 매거진 후보에서 제외한다 — 게시물이 사라지면
     # READ 링크가 차단 페이지로 이어지고 톤도 맞지 않는다.
-    _UGC_HOSTS = ("pann.nate.com", "cafe.naver.com", "m.cafe.naver.com",
-                  "kin.naver.com", "dcinside.com", "theqoo.net", "instiz.net",
-                  "m.cafe.daum.net", "samjohn.com", "coolenjoy.com")
+    _UGC_HOSTS = (
+        "pann.nate.com", "cafe.naver.com", "m.cafe.naver.com",
+        "kin.naver.com", "dcinside.com", "theqoo.net", "instiz.net",
+        "m.cafe.daum.net", "samjohn.com", "coolenjoy.com",
+    )
+
     def _is_ugc(a):
         hay = ((getattr(a, "source_domain", "") or "") + " " +
                (getattr(a, "link", "") or "")).lower()
         return any(h in hay for h in _UGC_HOSTS)
+
     _ugc = [a for a in raw if _is_ugc(a)]
     raw = [a for a in raw if not _is_ugc(a)]
     if _ugc:
@@ -95,15 +114,19 @@ def draft_save(args) -> int:
         d["title_variants"] = a.title_variants or {}
         payload.append(d)
     with open("draft/issue.json", "w", encoding="utf-8") as fh:
-        json.dump({"saved_at": started.isoformat(),
-                   "concept": cinfo["concept"], "articles": payload},
-                  fh, ensure_ascii=False, indent=1)
+        json.dump(
+            {"saved_at": started.isoformat(), "concept": cinfo["concept"], "articles": payload},
+            fh, ensure_ascii=False, indent=1,
+        )
 
-    # 편집자가 고치는 파일 — `NN|제목`. 지금은 현재 제목으로 채워 나간다.
+    # 편집자가 고치는 파일 — `NN| 제목`
     with open("draft/titles.txt", "w", encoding="utf-8") as fh:
-        fh.write("# 이번 호 초안 — `|` 뒤의 제목을 고치면 그대로 발행됩니다.\n")
-        fh.write("# 고치고 싶은 것만 고치세요. 번호(NN)는 바꾸지 마세요.\n")
-        fh.write("# 줄을 지우면 그 기사는 원래 제목으로 나갑니다.\n")
+        fh.write("# 이번 호 초안 편집 가이드\n")
+        fh.write("#   1. 제목 수정: `|` 뒤의 문구를 고치면 그대로 발행됩니다. 앞 번호(NN)는 바꾸지 마세요.\n")
+        fh.write("#   2. 기사 제외: 싣지 않을 기사는 그 줄을 지우거나 맨 앞에 `#` 을 붙이세요.\n")
+        fh.write("#      (실수로 모든 줄을 지우면 안전장치로 원래 초안 전체가 유지됩니다.)\n")
+        fh.write("#   3. 커버스토리 지정: cover.txt 에 `lead: NN` (아래 원래 번호 기준)을 추가하세요.\n")
+        fh.write("#   4. 전례 시기 색: cover.txt 에 `season: 대림/사순/연중/성탄/부활` 중 하나를 쓸 수 있습니다.\n")
         for i, a in enumerate(picked, 1):
             fh.write(f"{i:02d}| {a.title}\n")
 
@@ -114,7 +137,7 @@ def draft_save(args) -> int:
 
 
 # ─────────────────────────────────────────────────────────────
-# 초안 읽기 + 제목 다듬기
+# 초안 읽기 + 제목 다듬기 + 줄 삭제 제외 + 커버스토리 승격
 # ─────────────────────────────────────────────────────────────
 def load_draft(path: str = "draft/issue.json"):
     from lifedigest.collect import Article
@@ -140,54 +163,129 @@ def load_draft(path: str = "draft/issue.json"):
     return arts, data.get("concept", "")
 
 
+def apply_editorial_plan(
+    articles: list,
+    titles_path: str | None = "draft/titles.txt",
+    lead_orig_idx: int | None = None,
+) -> tuple[list, dict[int, str], list[int], bool, dict[int, int], str | None]:
+    """Apply `draft/titles.txt` edits & deletions and `cover.txt` `lead: NN`.
+
+    Returns:
+        (final_articles, edited_by_new_pos, excluded_orig_indices,
+         lead_locked, orig_to_new_pos, warning_msg)
+    All indices in dicts/lists are 1-based.
+    `lead_orig_idx` refers to the *original* draft number before deletions.
+    """
+    total = len(articles)
+    indexed: list[tuple[int, object]] = [(i, a) for i, a in enumerate(articles, 1)]
+    edited_orig: dict[int, str] = {}
+    excluded_orig: list[int] = []
+    warning: str | None = None
+
+    if titles_path and os.path.exists(titles_path):
+        pat = re.compile(r"^\s*(\d{1,2})\s*\|\s*(\S.*?)\s*$")
+        seen_orig: list[int] = []
+        seen_set: set[int] = set()
+        new_titles: dict[int, str] = {}
+        with open(titles_path, encoding="utf-8") as fh:
+            for ln in fh:
+                stripped = ln.strip()
+                if not stripped or stripped.startswith("#") or "|" not in stripped:
+                    continue
+                m = pat.match(ln.rstrip("\r\n"))
+                if not m:
+                    continue
+                idx, new_title = int(m.group(1)), m.group(2).strip()
+                if 1 <= idx <= total and idx not in seen_set:
+                    seen_set.add(idx)
+                    seen_orig.append(idx)
+                    new_titles[idx] = new_title
+
+        if not seen_orig:
+            warning = (
+                f"{titles_path} 에 유효한 기사 줄이 없어 안전장치로 원래 초안 {total}편을 모두 유지합니다."
+            )
+        else:
+            # Keep original draft order among retained lines; deletions or `#` exclude articles.
+            excluded_orig = [i for i in range(1, total + 1) if i not in seen_set]
+            kept: list[tuple[int, object]] = []
+            for orig_idx, a in indexed:
+                if orig_idx not in seen_set:
+                    continue
+                nt = new_titles.get(orig_idx, "")
+                if nt and nt != a.title:
+                    a.title = nt
+                    a.korean_title = ""      # compose 가 새 제목으로 다시 짓게
+                    a.title_variants = {}
+                    a.digest_note = ""
+                    edited_orig[orig_idx] = nt
+                kept.append((orig_idx, a))
+            indexed = kept
+
+    lead_locked = False
+    if lead_orig_idx is not None:
+        match_pos = next((pos for pos, (oi, _) in enumerate(indexed) if oi == lead_orig_idx), None)
+        if match_pos is not None:
+            pair = indexed.pop(match_pos)
+            indexed.insert(0, pair)
+            lead_locked = True
+        else:
+            extra = (
+                f"lead: {lead_orig_idx:02d} 기사가 제외되었거나 범위를 벗어나(1~{total}) 기본 순서로 발행합니다."
+            )
+            warning = f"{warning} / {extra}" if warning else extra
+
+    final_articles = [a for _, a in indexed]
+    orig_to_new = {orig_idx: new_pos for new_pos, (orig_idx, _) in enumerate(indexed, 1)}
+    edited_new = {orig_to_new[oi]: t for oi, t in edited_orig.items() if oi in orig_to_new}
+    return final_articles, edited_new, excluded_orig, lead_locked, orig_to_new, warning
+
+
 def apply_title_overrides(articles: list, path: str = "draft/titles.txt") -> dict[int, str]:
-    """titles.txt 의 `NN|새 제목` 을 반영한다. {기사번호: 새 제목} 을 돌려준다."""
-    if not os.path.exists(path):
-        return {}
-    applied = {}
-    pat = re.compile(r"^\s*(\d{1,2})\s*\|\s*(\S.*?)\s*$")
-    for ln in open(path, encoding="utf-8"):
-        if ln.strip().startswith("#") or "|" not in ln:
-            continue
-        m = pat.match(ln.rstrip("\n"))
-        if not m:
-            continue
-        idx, new_title = int(m.group(1)), m.group(2).strip()
-        if 1 <= idx <= len(articles):
-            a = articles[idx - 1]
-            if new_title and new_title != a.title:
-                a.title = new_title
-                a.korean_title = ""      # compose 가 새 제목으로 다시 짓게
-                a.title_variants = {}
-                a.digest_note = ""
-                applied[idx] = new_title
-    return applied
+    """Backwards-compatible wrapper that mutates `articles` in place."""
+    final_arts, edited_new, _, _, _, _ = apply_editorial_plan(articles, titles_path=path)
+    articles[:] = final_arts
+    return edited_new
 
 
 # ─────────────────────────────────────────────────────────────
-# 2단계 — 발행 (초안 로드 → 제목 반영 → 이미지·카피·렌더 → 발송)
+# 2단계 — 발행 (초안 로드 → 편집 반영 → 이미지·카피·렌더 → 발송)
 # ─────────────────────────────────────────────────────────────
 def draft_publish(args) -> int:
+    from lifedigest import compose as compose_mod
+    from lifedigest import history as history_mod
     from lifedigest import images as images_mod
     from lifedigest import override as override_mod
-    from lifedigest import compose as compose_mod
-    from lifedigest import render_email, render_text, render_web
-    from lifedigest import tone as tone_mod
-    from lifedigest import history as history_mod
+    from lifedigest import render_email, render_text
 
     quiet = args.quiet
     started = datetime.now(KST)
     issue_date = started.date()
 
-    picked, concept_text = load_draft()
-    _say(quiet, f"초안 로드  {len(picked)}편  (저장: {issue_date})")
-    edited: dict[int, str] = {}
-    for path in (args.titles, "draft/titles.txt"):
-        if os.path.exists(path):
-            edited = apply_title_overrides(picked, path)
-            for i in sorted(edited):
-                _say(quiet, f"  제목 수정  {i:02d} → {edited[i]}")
+    raw_picked, concept_text = load_draft()
+    orig_count = len(raw_picked)
+    _say(quiet, f"초안 로드  {orig_count}편  (기준일: {issue_date})")
+
+    ov = override_mod.load(args.cover)
+    titles_path = None
+    for candidate in (args.titles, "draft/titles.txt"):
+        if candidate and os.path.exists(candidate):
+            titles_path = candidate
             break
+
+    picked, edited, excluded, lead_locked, orig_to_new, warn = apply_editorial_plan(
+        raw_picked, titles_path=titles_path, lead_orig_idx=ov.lead,
+    )
+    if warn:
+        _say(quiet, f"  [주의] {warn}")
+    if excluded:
+        _say(quiet, f"  기사 제외  {', '.join(f'{i:02d}' for i in excluded)} ({len(excluded)}편 제외 → {len(picked)}편 발행)")
+    if lead_locked and ov.lead is not None:
+        _say(quiet, f"  커버스토리 고정  원본 {ov.lead:02d}번 → 01번 ({picked[0].title})")
+    if ov.season:
+        _say(quiet, f"  전례 시기 색  {ov.season}")
+    for new_pos in sorted(edited):
+        _say(quiet, f"  제목 수정  {new_pos:02d} → {edited[new_pos]}")
 
     from life_digest import next_issue_no  # life_digest.py 에 정의된 호 번호 산출 함수
     issue_no = args.issue_no or next_issue_no(history_mod.History(args.state_dir))
@@ -196,13 +294,22 @@ def draft_publish(args) -> int:
     images = None
     if not args.no_images:
         _placeholder = compose_mod.ComposedIssue(theme="", cover_line="", standfirst="", engine="")
-        _early = override_mod.load(args.cover)
-        _forced = _early.photo if _early.wants_photo else (args.photo or "")
+        _forced = ov.photo if ov.wants_photo else (args.photo or "")
+        # `photo: NN` 도 삭제/승격 전 원래 초안 번호 기준으로 해석해 어긋남을 막는다.
+        if _forced and _forced.isdigit():
+            mapped = orig_to_new.get(int(_forced))
+            if mapped:
+                _forced = str(mapped)
         images = images_mod.collect_images(
-            picked, _placeholder, f"{args.strip_prefix} {issue_no:02d} · {issue_date:%Y.%m.%d}",
-            want_cover=False, want_thumbnails=not args.no_thumbs, forced_photo=_forced,
+            picked,
+            _placeholder,
+            f"{args.strip_prefix} {issue_no:02d} · {issue_date:%Y.%m.%d}",
+            want_cover=False,
+            want_thumbnails=not args.no_thumbs,
+            forced_photo=_forced,
         )
         _say(quiet, f"[IMG] cover={images.get('cover_source') or 'none'} "
+                    f"clean={'yes' if images.get('cover_clean') else 'no'} "
                     f"thumbs={len(images.get('thumbs') or {})}/{len(picked)}")
         if images.get("forced_photo_failed"):
             _say(quiet, f"[IMG] 지정 사진 사용 실패: {images['forced_photo_failed']} → 자동 선택")
@@ -210,31 +317,42 @@ def draft_publish(args) -> int:
     # ── compose ──
     _anchor = ""
     _pidx = (images or {}).get("photo_article")
-    if _pidx and 1 <= _pidx <= len(picked):
+    if lead_locked and picked:
+        _art = picked[0]
+        _anchor = (getattr(_art, "korean_title", "")
+                   or getattr(_art, "title_key", "") or getattr(_art, "title", ""))
+    elif _pidx and 1 <= _pidx <= len(picked):
         _art = picked[_pidx - 1]
         _anchor = (getattr(_art, "korean_title", "")
                    or getattr(_art, "title_key", "") or getattr(_art, "title", ""))
-    issue = compose_mod.compose(picked, prefer=args.provider,
-                                allow_llm=not args.no_llm, voice=args.voice,
-                                anchor_title=_anchor)
+
+    issue = compose_mod.compose(
+        picked,
+        prefer=args.provider,
+        allow_llm=not args.no_llm,
+        voice=args.voice,
+        anchor_title=_anchor,
+    )
     # 직접 지정한 표지 문구가 최우선 (life_digest 와 동일 규칙)
-    ov = override_mod.load(args.cover)
     if ov.used and ov.cover_line:
         issue.cover_line, issue.cover_source = ov.cover_line, "manual"
-        if ov.standfirst:
-            issue.standfirst = ov.standfirst
-    # 에디터가 다듬은 제목은 모든 표면(이메일·웹·md)에서 그대로 나간다 — 변형 재생성·예산 잘림 없음
+    if ov.used and ov.standfirst:
+        issue.standfirst = ov.standfirst
+
+    # 에디터가 다듬은 제목은 모든 표면(이메일·웹·md)에서 그대로 나간다.
     for i, t in edited.items():
         if 1 <= i <= len(picked):
-            issue.titles_web[i - 1] = t
-            issue.titles_email[i - 1] = t
-            issue.titles_md[i - 1] = t
+            if i - 1 < len(issue.titles_web):
+                issue.titles_web[i - 1] = t
+            if i - 1 < len(issue.titles_email):
+                issue.titles_email[i - 1] = t
+            if i - 1 < len(issue.titles_md):
+                issue.titles_md[i - 1] = t
 
-    # 제목 아래 작은 글씨(노트)가 원제나 원문 요약을 그대로 반복하면 지운다 —
-    # 렌더러는 노트가 있을 때만 줄을 그리므로, 빈 노트는 아예 표시되지 않는다.
-    # LLM이 실제로 쓴 미리보기 문장은 내용이 달라 남는다.
+    # 제목 아래 작은 글씨(노트)가 원제나 원문 요약을 그대로 반복하면 지운다.
     def _norm(x: str) -> str:
         return re.sub(r"[^0-9A-Za-z가-힣]", "", x or "")
+
     for a in picked:
         nn = _norm(a.digest_note)
         if not nn:
@@ -244,19 +362,30 @@ def draft_publish(args) -> int:
             if oo and (oo == nn or oo in nn or nn in oo):
                 a.digest_note = ""
                 break
-    _say(quiet, f"카피  {issue.engine}  \"{issue.cover_line}\"")
+
+    _say(quiet, f"카피  {issue.engine}  \"{_clean_line(issue.cover_line)}\"")
 
     if images is not None:
-        images_mod.finish_cover(images, issue,
-                                f"{args.strip_prefix} {issue_no:02d} · {issue_date:%Y.%m.%d}")
+        images_mod.finish_cover(
+            images,
+            issue,
+            f"{args.strip_prefix} {issue_no:02d} · {issue_date:%Y.%m.%d}",
+        )
 
     # ── render ──
-    stats = {"in issue": len(picked),
-             "thumbs": f"{len(images.get('thumbs') or {})}/{len(picked)}" if images else "-",
-             "cover": (images or {}).get("cover_source") or "none"}
+    stamp = started.strftime("%Y%m%d_%H%M%S")
+    web_url = f"{SITE_BASE_URL}issues/{stamp}.html" if SITE_BASE_URL else ""
+    next_week = _next_week_safe()
+
+    stats = {
+        "in issue": len(picked),
+        "thumbs": f"{len(images.get('thumbs') or {})}/{len(picked)}" if images else "-",
+        "cover": (images or {}).get("cover_source") or "none",
+    }
     payload = render_text.build_payload(picked, issue, issue_no, issue_date, stats)
+
     img_dir = os.path.join(args.out, "img")
-    disk_paths = {}
+    disk_paths: dict[str, str] = {}
     if images:
         os.makedirs(img_dir, exist_ok=True)
         cov = images.get("cover")
@@ -265,22 +394,41 @@ def draft_publish(args) -> int:
             with open(os.path.join(img_dir, name), "wb") as fh:
                 fh.write(images.get("cover_preview") or cov[1])
             disk_paths[cov[0]] = "img/" + name
-        for idx, (cid, data) in (images.get("thumbs") or {}).items():
-            name = cid.split("@")[0] + ".jpg"
-            with open(os.path.join(img_dir, name), "wb") as fh:
-                fh.write(data)
-            disk_paths[cid] = "img/" + name
+        cov_clean = images.get("cover_clean")
+        if cov_clean:
+            clean_name = cov_clean[0].split("@")[0] + ".jpg"
+            with open(os.path.join(img_dir, clean_name), "wb") as fh:
+                fh.write(cov_clean[1])
+            disk_paths["__cover_clean__"] = "img/" + clean_name
+            disk_paths[cov_clean[0]] = "img/" + clean_name
 
-    email_disk = render_email.render_email(picked, issue, issue_no, issue_date,
-                                           images=images, file_paths=disk_paths)
-    email_html = render_email.render_email(picked, issue, issue_no, issue_date, images=images)
+    render_kwargs = {
+        "next_week": next_week,
+        "web_url": web_url,
+        "season": ov.season,
+        "lead_locked": lead_locked,
+    }
+    email_disk = render_email.render_email(
+        picked, issue, issue_no, issue_date,
+        images=images, file_paths=disk_paths, **render_kwargs,
+    )
+    email_html = render_email.render_email(
+        picked, issue, issue_no, issue_date,
+        images=images, **render_kwargs,
+    )
+    reader_html = render_email.render_reader_web(
+        picked, issue, issue_no, issue_date,
+        images=images, file_paths=disk_paths, **render_kwargs,
+    )
+
     os.makedirs(args.out, exist_ok=True)
-    stamp = started.strftime("%Y%m%d_%H%M%S")
     with open(os.path.join(args.out, f"issue_{stamp}.json"), "w", encoding="utf-8") as fh:
         fh.write(render_text.render_json(payload))
     with open(os.path.join(args.out, f"issue_{stamp}_email.html"), "w", encoding="utf-8") as fh:
         fh.write(email_disk)
-    _say(quiet, f"렌더 완료 → {args.out}/issue_{stamp}_email.html")
+    with open(os.path.join(args.out, f"issue_{stamp}_reader.html"), "w", encoding="utf-8") as fh:
+        fh.write(reader_html)
+    _say(quiet, f"렌더 완료 → {args.out}/issue_{stamp}_reader.html (+ _email.html)")
 
     if args.dry_run:
         _say(quiet, "(dry-run: 발송하지 않았습니다)")
@@ -289,9 +437,15 @@ def draft_publish(args) -> int:
     # ── send ──
     if args.email:
         from lifedigest import mailer
-        subject = f"{args.subject_prefix} {issue_no:02d} · {issue.cover_line}"
+        clean_title = _clean_line(issue.cover_line)
+        subject = f"{args.subject_prefix} {issue_no:02d} · {clean_title}"
+        mail_issue = copy.copy(issue)
+        mail_issue.cover_line = clean_title
+        # 본문에서 기사 썸네일을 생략하므로 미참조 CID가 Gmail 첨부파일 칩으로
+        # 붙지 않도록 cover만 메일러에 전달한다.
+        mail_images = {"cover": images["cover"]} if (images and images.get("cover")) else None
         try:
-            mailer.send(email_html, subject, picked, issue, images=images)
+            mailer.send(email_html, subject, picked, mail_issue, images=mail_images)
         except mailer.MailError as exc:
             print(f"  메일 실패: {exc}", file=sys.stderr)
             return 4
@@ -305,18 +459,33 @@ def draft_publish(args) -> int:
     return 0
 
 
-def _next_week_safe() -> str:
+def _next_week_safe(concept_path: str = "concept.txt") -> str:
     try:
         from lifedigest.sources import load_concept
-        return load_concept().get("next_week", "")
+        nw = (load_concept().get("next_week", "") or "").strip()
+        if nw:
+            return nw
     except Exception:
-        return ""
+        pass
+    try:
+        if os.path.exists(concept_path):
+            with open(concept_path, encoding="utf-8") as fh:
+                for raw in fh:
+                    ln = raw.strip()
+                    if not ln or ln.startswith("#"):
+                        continue
+                    m = re.match(r"^다음\s*주\s*[:：]\s*(.+)$", ln)
+                    if m:
+                        return m.group(1).strip()
+    except Exception:
+        pass
+    return ""
 
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="draft_flow", description="발행 전 편집 패스 — 초안 저장 / 초안 발행")
     p.add_argument("--save", action="store_true", help="1단계: 수집·선별 → draft/ 생성 (발송 없음)")
-    p.add_argument("--publish", action="store_true", help="2단계: draft 로드 → 제목 반영 → 발송")
+    p.add_argument("--publish", action="store_true", help="2단계: draft 로드 → 편집 반영 → 발송")
     p.add_argument("--titles", default="draft/titles.txt", help="제목 오버라이드 파일")
     p.add_argument("--limit", type=int, default=6)
     p.add_argument("--email", action="store_true")
