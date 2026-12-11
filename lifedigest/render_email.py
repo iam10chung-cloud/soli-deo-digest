@@ -63,7 +63,7 @@ SANS = "Arial, '맑은 고딕', 'Apple SD Gothic Neo', sans-serif"
 # 독자에게 보이는 자리에 내부 값이 새겨지지 않도록 모두 고정 문자열로 둔다.
 MASTHEAD = "Soli Deo"
 DESK_LABEL = "SOLI DEO DESK"
-ARRIVAL_LINE = "매주 토요일 아침에 도착합니다"
+ARRIVAL_LINE = "매주 토요일에 만나 볼 수 있습니다"
 # 창간 전 준비: 구글폼 등의 주소를 넣으면 피드백 블록이 켜진다. 빈 값이면 숨김.
 FEEDBACK_URL = ""
 
