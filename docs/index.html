@@ -1,29 +1,279 @@
 <!doctype html>
+
 <html lang="ko">
+
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Soli Deo</title>
-  <style>
-    body { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
-           max-width: 640px; margin: 8vh auto; padding: 0 24px;
-           color: #1a1a1a; line-height: 1.6; }
-    h1 { font-size: 1.7rem; margin-bottom: 4px; letter-spacing: 0.02em; }
-    p.sub { color: #777; margin-top: 0; }
-    ul { list-style: none; padding: 0; }
-    li { border-bottom: 1px solid #eee; padding: 12px 4px; }
-    a { color: #1a1a1a; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    .note { color: #aaa; font-size: 0.85rem; }
-  </style>
+
+<meta charset="utf-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>Soli Deo &mdash; 오직 하느님께</title>
+
+<meta name="description" content="오직 하느님께 — 매주 토요일, 한 주의 여섯 편">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Gowun+Batang:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+  @font-face {
+
+    font-family: 'NanumMyeongjoLocal';
+
+    src: url('fonts/NanumMyeongjo-Regular.woff2') format('woff2');
+
+    font-weight: 400; font-display: swap;
+
+  }
+
+  @font-face {
+
+    font-family: 'NanumMyeongjoLocal';
+
+    src: url('fonts/NanumMyeongjo-Bold.woff2') format('woff2');
+
+    font-weight: 700; font-display: swap;
+
+  }
+
+  :root {
+
+    --desk: #E3DAC9; --paper: #F0E9DC; --surface: #E5DCCB; --mat: #E9E1D2;
+
+    --ink: #231B15; --body: #41362D; --muted: #7A6E60;
+
+    --rule: #D3C8B4; --accent: #7D4457;
+
+    --display: 'Cormorant Garamond', 'Noto Serif KR', 'NanumMyeongjoLocal', Georgia, serif;
+
+    --lit: 'Gowun Batang', 'Noto Serif KR', 'NanumMyeongjoLocal', Georgia, serif;
+
+    --sans: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+
+    --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', monospace;
+
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  body { margin: 0; padding: 28px 18px 56px; background: var(--desk); color: var(--ink); font-family: var(--lit); -webkit-font-smoothing: antialiased; }
+
+  a { color: inherit; text-decoration: none; }
+
+  a:focus:not(:focus-visible) { outline: none; }
+
+  .sheet { max-width: 880px; margin: 0 auto; background: var(--paper); border: 1px solid var(--rule); box-shadow: 0 18px 48px rgba(35, 27, 21, 0.08); }
+
+  .sd-in { padding: 34px 54px 52px; }
+
+  .sd-folio { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+
+  .sd-folio-center { text-align: center; color: var(--accent); font-weight: 500; }
+
+  .sd-folio-right { text-align: right; }
+
+  .sd-mast { text-align: center; padding: 26px 0 14px; }
+
+  .sd-season { font-family: var(--sans); font-size: 11px; letter-spacing: 0.14em; color: var(--accent); }
+
+  .sd-wordmark { margin: 10px 0 8px; font-family: var(--display); font-weight: 600; font-size: clamp(44px, 6.8vw, 70px); line-height: 0.96; letter-spacing: 0.16em; text-transform: uppercase; }
+
+  .sd-latin { font-size: 13.5px; color: var(--muted); letter-spacing: 0.04em; }
+
+  .sd-ornament { display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--accent); font-size: 13px; margin: 16px 0; }
+
+  .sd-ornament::before, .sd-ornament::after { content: ""; height: 1px; width: 68px; background: var(--rule); }
+
+  .sd-news-lead { max-width: 680px; margin: 16px auto 0; text-align: center; }
+
+  .sd-plate-frame { padding: 12px; background: var(--mat); border: 1px solid var(--rule); }
+
+  .sd-cover-plate { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; background: #1E1915; display: block; }
+
+  .sd-cover-plate img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 56% 52%; display: block; transition: transform 0.6s cubic-bezier(.22,1,.36,1); }
+
+  .sd-cover-plate:hover img { transform: scale(1.025); }
+
+  .sd-cover-empty { display: grid; place-items: center; background: var(--surface); font-family: var(--display); font-size: 2rem; color: var(--accent); }
+
+  .cover-scrim-sd { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22,16,12,0.28) 0%, rgba(22,16,12,0.04) 30%, rgba(22,16,12,0.14) 52%, rgba(18,13,10,0.88) 100%); }
+
+  .sd-cover-overlay { position: absolute; inset: 0; padding: 28px 30px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; color: #F7F2E8; }
+
+  .sd-cover-top-title { font-family: var(--display); font-size: clamp(26px, 4.2vw, 42px); font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; }
+
+  .sd-cover-top-sub { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.22em; color: rgba(247,242,232,0.78); margin-top: 5px; }
+
+  .sd-cover-rule { width: 34px; height: 1px; background: rgba(247,242,232,0.58); margin: 0 auto 12px; }
+
+  .sd-cover-headline { margin: 0; font-size: clamp(19px, 2.7vw, 28px); font-weight: 700; line-height: 1.38; max-width: 17em; word-break: keep-all; text-wrap: balance; text-shadow: 0 2px 14px rgba(0,0,0,0.48); }
+
+  .sd-cover-headline.manual-br { max-width: none; text-wrap: wrap; }
+
+  .sd-cover-liturgy { margin-top: 8px; font-family: var(--sans); font-size: 11.5px; letter-spacing: 0.08em; color: rgba(247,242,232,0.82); }
+
+  .sd-news-caption { margin: 20px auto 0; max-width: 34em; font-size: 15px; line-height: 1.84; color: var(--body); word-break: keep-all; }
+
+  .sd-cta { display: inline-block; margin-top: 20px; border: 1px solid var(--accent); background: var(--accent); color: #F7F2E8; font-family: var(--sans); font-size: 12.5px; font-weight: 500; padding: 10px 26px; letter-spacing: 0.04em; transition: opacity 0.16s ease; }
+
+  .sd-cta:hover { opacity: 0.86; }
+
+  .sd-archive-card { max-width: 680px; margin: 26px auto 0; padding: 20px; background: var(--surface); border: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 24px; align-items: center; transition: border-color 0.18s ease; }
+
+  .sd-archive-card:hover { border-color: var(--accent); }
+
+  .sd-archive-thumb { position: relative; width: 100%; aspect-ratio: 16 / 10; overflow: hidden; border: 4px solid var(--paper); background: #1E1915; }
+
+  .sd-archive-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .prev-empty { width: 100%; height: 100%; background: var(--rule); }
+
+  .sd-archive-body { min-width: 0; }
+
+  .sd-archive-meta { font-family: var(--mono); font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+
+  .sd-archive-card h3 { margin: 6px 0 6px; font-size: 18px; font-weight: 700; line-height: 1.4; word-break: keep-all; }
+
+  .sd-archive-card p { margin: 0 0 10px; font-size: 13.5px; line-height: 1.72; color: var(--body); word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .sd-archive-link { font-family: var(--sans); font-size: 12px; font-weight: 600; color: var(--accent); }
+
+  .empty-msg { text-align: center; padding: 60px 0; color: var(--muted); }
+
+  .sd-colophon { margin-top: 44px; padding-top: 22px; border-top: 1px solid var(--rule); text-align: center; font-family: var(--sans); font-size: 12px; line-height: 1.9; color: var(--muted); }
+
+  .sd-colophon .mark { color: var(--accent); font-size: 14px; margin-bottom: 4px; }
+
+  .sd-colophon strong { font-family: var(--display); font-size: 18px; letter-spacing: 0.12em; color: var(--ink); text-transform: uppercase; }
+
+  @media (max-width: 720px) {
+
+    body { padding: 0; background: var(--paper); }
+
+    .sheet { border: 0; box-shadow: none; }
+
+    .sd-in { padding: 18px 18px 40px; }
+
+    .sd-plate-frame { padding: 8px; }
+
+    .sd-cover-overlay { padding: 20px; }
+
+    .sd-archive-card { grid-template-columns: 1fr; gap: 16px; }
+
+  }
+
+</style>
+
 </head>
+
 <body>
-  <h1>Soli Deo</h1>
-  <p class="sub">매주 토요일, 한 주의 여섯 편</p>
-  <ul>
-        <li><a href="issues/20261128.html">2026. 11. 28. 발행</a></li>
-        <li><a href="issues/20261205.html">2026. 12. 05. 발행</a></li>
-  </ul>
-  <p class="note">매주 발행 시 이 목록에 새 호가 자동으로 추가됩니다.</p>
+
+  <article class="sheet">
+
+    <div class="sd-in">
+
+      <div class="sd-folio">
+
+        <span>SEOUL</span>
+
+        <span class="sd-folio-center">GAUDETE</span>
+
+        <span class="sd-folio-right">EVERY SATURDAY</span>
+
+      </div>
+
+      <header class="sd-mast">
+
+        <div class="sd-season">가톨릭 주간 매거진 · 장미 주일</div>
+
+        <h1 class="sd-wordmark">Soli Deo</h1>
+
+        <div class="sd-latin">오직 하느님께 — 매주 토요일, 한 주의 여섯 편</div>
+
+        <div class="sd-ornament" aria-hidden="true">&#10016;</div>
+
+      </header>
+
+
+
+  <section class="sd-news-lead" aria-label="최신호">
+
+    <div class="sd-plate-frame">
+
+      <a class="sd-cover-plate" href="issues/20261212_153856.html" aria-label="Soli Deo Vol. 50 펼치기">
+
+        <img src="issues/img/cover-clean-8aad66240ba0a876.jpg" alt="어둠 한가운데, 분홍빛 기쁨의 촛불이 켜집니다" loading="eager">
+
+        <div class="cover-scrim-sd" aria-hidden="true"></div>
+
+        <div class="sd-cover-overlay">
+
+          <div class="sd-cover-top-sub">Vol. 50</div>
+
+          <div>
+
+            <div class="sd-cover-rule" aria-hidden="true"></div>
+
+            <h2 class="sd-cover-headline manual-br">어둠 한가운데,<br>분홍빛 기쁨의 촛불이 켜집니다</h2>
+
+            <div class="sd-cover-liturgy">장미 주일 &middot; 2026. 12. 12</div>
+
+          </div>
+
+        </div>
+
+      </a></div>
+
+    <p class="sd-news-caption">이번 주 여섯 편은 대림 제3주일(가우데테), 우리 곁에 다가온 빛과 기쁨을 맞이하는 영성의 기록입니다.</p>
+
+    <a class="sd-cta" href="issues/20261212_153856.html">Vol. 50 펼치기 &rarr;</a>
+
+  </section>
+
+
+
+  <div class="sd-ornament" style="margin-top:34px;" aria-hidden="true">&#10016;</div>
+
+
+
+  <a class="sd-archive-card" href="issues/20261205.html">
+
+    <div class="sd-archive-thumb"><img src="issues/img/cover-8113949334115d77.jpg" alt="길을 내는 목소리가 먼저 옵니다" loading="lazy"></div>
+
+    <div class="sd-archive-body">
+
+      <div class="sd-archive-meta">Vol. 49 &middot; 2026. 12. 05</div>
+
+      <h3>길을 내는 목소리가 먼저 옵니다</h3>
+
+      <p>이번 주 여섯 편은 대림 제2주일, 세례 요한이 내는 마음의 길을 담은 기록입니다.</p>
+
+      <span class="sd-archive-link">읽기 &rarr;</span>
+
+    </div>
+
+  </a>
+
+
+
+      <footer class="sd-colophon">
+
+        <div class="mark" aria-hidden="true">&#10016;</div>
+
+        <strong>Soli Deo</strong><br>
+
+        매주 토요일에 만나 볼 수 있습니다 &middot; 최근 2호가 온라인에 공개됩니다
+
+      </footer>
+
+    </div>
+
+  </article>
+
 </body>
+
 </html>
