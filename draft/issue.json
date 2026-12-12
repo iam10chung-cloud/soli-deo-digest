@@ -1,5 +1,5 @@
 {
- "saved_at": "2026-12-12T14:36:42.416142+09:00",
+ "saved_at": "2026-12-12T21:15:56.789468+09:00",
  "concept": "기쁨의 촛불이 켜지는 대림 제3주일, 어둠 속에서 피어나는 온기와 환희의 일주일",
  "articles": [
   {
@@ -37,54 +37,20 @@
    "title_variants": {}
   },
   {
-   "title": "[삼종기도] 교황, 예수님과 함께 세상을 바꿀 수 있는 역사의 시작 - Vatican News",
-   "link": "https://news.google.com/rss/articles/CBMijwFBVV95cUxOUjB6Rm5CUk1aTnV3eEV3TXIxaDBoOWRFLUF3ZEU2WmxEUk9hVHZJQVdoWF8xNGlOT1o3RUh0NDYzZGtSWlJGcVNyb1I4LU01THBhVWpCUTl4ejRRTE94MnZ0YU9iUlpCTks2d3ZZOWt6NWxyMEJ6dUphZmtfREg3NUVRaHlJRkFWVWRTZGluMA?oc=5",
+   "title": "교황청이 인정한 경기도의 성지…화성 남양성모마리아대성전 승격 - 경기도뉴스포털",
+   "link": "https://news.google.com/rss/articles/CBMijAFBVV95cUxOckNfS0ZHRmk2SURjbmxkbzRBbDhMN1FadGlVQjRJbmtvX0FmUWlrSjJ3U1QwOXp4ZzdZTnhoUmMwbEl1cmg3SXpidDZhUVhmNkNhS21XRkNJdzJ0Wnd6V0VvWEg0NnBadF90UExhdlVOQy1scFpEd3J0aWd5eUw3QVRuYnM2Q1B2bWdXdA?oc=5",
    "source_name": "교황",
    "source_key": "gn_pope",
    "source_kind": "query",
    "base_score": 0.2,
-   "summary_raw": "[삼종기도] 교황, 예수님과 함께 세상을 바꿀 수 있는 역사의 시작 Vatican News",
+   "summary_raw": "교황청이 인정한 경기도의 성지…화성 남양성모마리아대성전 승격 경기도뉴스포털",
    "body": "",
-   "source_domain": "vaticannews.va",
+   "source_domain": "gnews.gg.go.kr",
    "topic": "vatican",
-   "tone_score": 2.6999999999999997,
+   "tone_score": 2.55,
    "tone_verdict": "keep",
    "digest_note": "",
-   "published": "2026-12-07T04:40:00+00:00",
-   "title_variants": {}
-  },
-  {
-   "title": "한국천주교, 한반도·세계 평화 기원 1년 기도 운동 전개 - 기독일보",
-   "link": "https://news.google.com/rss/articles/CBMiV0FVX3lxTFAxQ1A1ZmkwZGdWTkxSVVNiZ2JPNFM1TGhFX21nZktHNFFVR2MzUFN2cVNoS212cC1mNFVhdVBXamZqa2tUdTlOVjVtWHpEM29kRDJEazhNWdIBXEFVX3lxTE1QV3kzYjF1UUcyaFZwYVVMREdMV2sxX3FsN3RMMkZsc3RCY29wa2E2TDFGejJwVmhhWWJqQjQ0RFJjMjZHM2dWak9SNmRXR0FZWWp6LWhsUmhnQTdo?oc=5",
-   "source_name": "가톨릭 사회",
-   "source_key": "gn_social",
-   "source_kind": "query",
-   "base_score": 0.3,
-   "summary_raw": "한국천주교, 한반도·세계 평화 기원 1년 기도 운동 전개 기독일보",
-   "body": "",
-   "source_domain": "christiandaily.co.kr",
-   "topic": "society",
-   "tone_score": 2.5,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-12-07T04:07:28+00:00",
-   "title_variants": {}
-  },
-  {
-   "title": "\"농인 신자들, 북소리 진동 몸으로 느껴\"…에파타성당 수어 미사[현장] - 뉴시스",
-   "link": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFA1OEY2bXZtUkFOT2syVm9MN1JKdEdUWE13ZTU5TWJXM0prNmtNc2JBamMyYzlWVU93UHdnbEgwRFpzYVFPRmVQMlZQSVBtYXdnT291TFllcVk0TURjVzdvWdIBeEFVX3lxTE50dDZURnhKYXY5RS1oMW1HTFVfdUlfU0hjc2RPT3Y3WVhUZDlZNVFOeUp6b3BLUVNmUVgyeDRuV3l2Ukt2dW9DSHJMNVR1UkEybmZuVWY4X3FiZDBuM3ZWMHdHNXlsUXh4TjU4VGtZeEpkYnZCLXVsdw?oc=5",
-   "source_name": "전례",
-   "source_key": "gn_liturgy",
-   "source_kind": "query",
-   "base_score": 0.5,
-   "summary_raw": "\"농인 신자들, 북소리 진동 몸으로 느껴\"…에파타성당 수어 미사[현장] 뉴시스",
-   "body": "",
-   "source_domain": "newsis.com",
-   "topic": "spirit",
-   "tone_score": 2.35,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-11-28T08:00:00+00:00",
+   "published": "2026-12-08T23:17:00+00:00",
    "title_variants": {}
   },
   {
@@ -102,6 +68,40 @@
    "tone_verdict": "keep",
    "digest_note": "",
    "published": "2026-11-30T01:01:00+00:00",
+   "title_variants": {}
+  },
+  {
+   "title": "대구가톨릭대, 이주민 지역 정착 돕는 `경북형 한국어·문화 교재` 개발 - 매일신문",
+   "link": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE4wdmdfazBwUTZoQ05qaEplN3NZZ0RXQUFoQUtJU1lmU2hOdjNST1Uxc1BzOFRmSmhhT0QxbTFyTGd3bFJuVGxqeVF2YlNKSXdwQkZoZk4yc0ZZNW5JTTFUYzZB?oc=5",
+   "source_name": "성인",
+   "source_key": "gn_saint",
+   "source_kind": "query",
+   "base_score": 0.5,
+   "summary_raw": "대구가톨릭대, 이주민 지역 정착 돕는 `경북형 한국어·문화 교재` 개발 매일신문",
+   "body": "",
+   "source_domain": "imaeil.com",
+   "topic": "society",
+   "tone_score": 2.1999999999999997,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-08T06:50:28+00:00",
+   "title_variants": {}
+  },
+  {
+   "title": "“SK하이닉스 오·폐수 고삼저수지 직방류 결사반대”···안성 농민·사제단 1천여 명 시국미사 - 스마트비즈",
+   "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE9SalZrSVhrWk5qM0NrOTJRc2RQU2VjNWZGb0ZMeTVTeVZvb2FOdWpsWGZ0WU9iZzU1M2J6czhaTlFoR1hVWGNUT21XVXgxX0h4c1dCSWdDT3o1SXNVWHd6OVkxVHFOb0VKSmd5UQ?oc=5",
+   "source_name": "가톨릭 사회",
+   "source_key": "gn_social",
+   "source_kind": "query",
+   "base_score": 0.3,
+   "summary_raw": "“SK하이닉스 오·폐수 고삼저수지 직방류 결사반대”···안성 농민·사제단 1천여 명 시국미사 스마트비즈",
+   "body": "",
+   "source_domain": "smartbizn.com",
+   "topic": "spirit",
+   "tone_score": 2.1,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-11T08:02:09+00:00",
    "title_variants": {}
   }
  ]
