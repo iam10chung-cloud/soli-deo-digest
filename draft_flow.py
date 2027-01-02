@@ -105,6 +105,21 @@ def draft_save(args) -> int:
     _URL_YEAR_RE = re.compile(r"/(19\d{2}|20\d{2})/(?:0?[1-9]|1[0-2])/")
 
     def _article_age_ok(a) -> bool:
+        link = getattr(a, "link", "") or ""
+        title = getattr(a, "title", "") or ""
+        dom = (getattr(a, "source_domain", "") or "").lower()
+        # 가톨릭뉴스 지금여기가 2026-12-31 사이트 개편 시 2009~2012년 구기사를 최신 날짜로
+        # 재색인해 구글 뉴스에 대량 유입되는 문제 차단 (직접 URL도 구번호 idxno<30000 제외)
+        is_cnews = ("catholicnews.co.kr" in link.lower()
+                    or "catholicnews.co.kr" in dom
+                    or "가톨릭뉴스 지금여기" in title)
+        if is_cnews:
+            if "news.google.com" in link.lower():
+                return False
+            m_idx = re.search(r"idxno=(\d+)", link)
+            if m_idx and int(m_idx.group(1)) < 30000:
+                return False
+
         pub = getattr(a, "published", None)
         if pub is not None:
             try:
@@ -113,7 +128,7 @@ def draft_save(args) -> int:
                     return False
             except Exception:
                 pass
-        m_yr = _URL_YEAR_RE.search(getattr(a, "link", "") or "")
+        m_yr = _URL_YEAR_RE.search(link)
         if m_yr:
             yr = int(m_yr.group(1))
             if yr < started.year - 1:
@@ -150,22 +165,25 @@ def draft_save(args) -> int:
                 url,
                 headers={"User-Agent": "Mozilla/5.0 (compatible; SoliDeoDigest/1.0)"},
             )
-            with urllib.request.urlopen(req, timeout=5) as resp:
-                chunk = resp.read(24000).decode("utf-8", errors="ignore")
+            with urllib.request.urlopen(req, timeout=6) as resp:
+                chunk = resp.read(120000).decode("utf-8", errors="ignore")
         except Exception:
             return None
-        # 1) meta article:published_time / datePublished
+        found: list[datetime] = []
         for pat in (
-            r'(?:article:published_time|datePublished)["\']?\s*(?:content=|:\s*)"?(20\d{2}|19\d{2})[-./](\d{1,2})[-./](\d{1,2})',
             r'(?:입력|등록|작성|발행)\s*[:\s]*(20\d{2}|19\d{2})[-./](\d{1,2})[-./](\d{1,2})',
+            r'(?:article:published_time|datePublished)["\']?\s*(?:content=|:\s*)"?(20\d{2}|19\d{2})[-./](\d{1,2})[-./](\d{1,2})',
         ):
-            m = re.search(pat, chunk, re.I)
-            if m:
+            for m in re.finditer(pat, chunk, re.I):
                 try:
-                    return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST)
+                    dt = datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST)
+                    if 1995 <= dt.year <= started.year + 1:
+                        found.append(dt)
                 except ValueError:
                     continue
-        return None
+        # CMS 개편으로 meta 날짜가 최근으로 덮어쓰여도 실제 본문 '입력 YYYY.MM.DD'가
+        # 가장 이른 날짜로 잡히도록 최솟값(가장 오래된 작성일)을 채택한다.
+        return min(found) if found else None
 
     # 후보를 넉넉히(limit*3) 먼저 뽑아 실제 페이지 날짜를 검증한 뒤 최종 limit편 확정
     _pre_pool = history_mod.pick_issue(unique, limit=max(args.limit * 3, 24))
