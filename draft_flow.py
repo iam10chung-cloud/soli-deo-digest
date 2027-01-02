@@ -186,11 +186,39 @@ def draft_save(args) -> int:
         return min(found) if found else None
 
     # 후보를 넉넉히(limit*3) 먼저 뽑아 실제 페이지 날짜를 검증한 뒤 최종 limit편 확정
+    # 같은 사건·동일 보도자료(언론사만 다른 기사) 중복 차단
+    def _event_tokens(title: str) -> set[str]:
+        base = re.sub(r"\s*[-–—|]\s*[^-–—|]{1,25}$", "", title or "")
+        return {t for t in re.findall(r"[가-힣A-Za-z0-9]{2,}", base) if len(t) >= 2}
+
+    _LITURGICAL_STOP = {
+        "천주의", "성모", "마리아", "대축일", "주님", "성탄", "부활",
+        "사순", "대림", "미사", "봉헌", "교황", "가톨릭", "천주교",
+        "한국", "서울", "성당", "교구", "2026", "2027", "2026년", "2027년",
+    }
+
+    def _same_event(t1: set[str], t2: set[str]) -> bool:
+        if not t1 or not t2:
+            return False
+        common = t1 & t2
+        specific = common - _LITURGICAL_STOP
+        if len(specific) >= 3:
+            return True
+        if len(common) >= 5 and len(specific) >= 1:
+            return True
+        return len(specific) >= 2 and (len(common) / min(len(t1), len(t2))) >= 0.55
+
     _pre_pool = history_mod.pick_issue(unique, limit=max(args.limit * 3, 24))
     _fresh_pool = []
+    _picked_tokens: list[set[str]] = []
     _page_stale = 0
+    _same_evt_dropped = 0
     _page_cutoff = started - timedelta(days=45)
     for a in _pre_pool:
+        toks = _event_tokens(getattr(a, "title", "") or "")
+        if any(_same_event(toks, prev) for prev in _picked_tokens):
+            _same_evt_dropped += 1
+            continue
         real_dt = _probe_page_date(getattr(a, "link", "") or "")
         if real_dt is not None:
             if real_dt < _page_cutoff:
@@ -198,10 +226,13 @@ def draft_save(args) -> int:
                 continue
             a.published = real_dt
         _fresh_pool.append(a)
+        _picked_tokens.append(toks)
         if len(_fresh_pool) >= args.limit:
             break
     if _page_stale:
         _say(quiet, f"본문 작성일 구기사 제외 (45일 초과)  {_page_stale}건")
+    if _same_evt_dropped:
+        _say(quiet, f"동일 사건 중복 제외  {_same_evt_dropped}건")
     picked = _fresh_pool if _fresh_pool else history_mod.pick_issue(unique, limit=args.limit)
 
     os.makedirs("draft", exist_ok=True)
