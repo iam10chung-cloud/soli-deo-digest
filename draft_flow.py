@@ -71,24 +71,59 @@ def draft_save(args) -> int:
     raw = collect_mod.collect(sources)
     _say(quiet, f"수집  {len(raw)}건  [{datetime.now(KST):%H:%M:%S}]")
 
-    # 커뮤니티·UGC 출처는 매거진 후보에서 제외한다 — 게시물이 사라지면
-    # READ 링크가 차단 페이지로 이어지고 톤도 맞지 않는다.
+    # 커뮤니티·블로그·SNS 출처 제외
     _UGC_HOSTS = (
         "pann.nate.com", "cafe.naver.com", "m.cafe.naver.com",
         "kin.naver.com", "dcinside.com", "theqoo.net", "instiz.net",
         "m.cafe.daum.net", "samjohn.com", "coolenjoy.com",
+        "tistory.com", "blog.naver.com", "m.blog.naver.com",
+        "note.com", "vietnam.vn", "instagram.com", "threads.net",
+        "facebook.com", "tiktok.com", "youtube.com",
+    )
+    _UGC_TITLE_RE = re.compile(
+        r"(?:\s*[-–—|]\s*(?:instagram|threads|facebook|tiktok|youtube|"
+        r"티스토리|tistory|블로그|네이버\s*블로그|note|daum|다음)\s*$)",
+        re.I,
     )
 
     def _is_ugc(a):
         hay = ((getattr(a, "source_domain", "") or "") + " " +
                (getattr(a, "link", "") or "")).lower()
-        return any(h in hay for h in _UGC_HOSTS)
+        if any(h in hay for h in _UGC_HOSTS):
+            return True
+        return bool(_UGC_TITLE_RE.search((getattr(a, "title", "") or "").strip()))
 
     _ugc = [a for a in raw if _is_ugc(a)]
     raw = [a for a in raw if not _is_ugc(a)]
     if _ugc:
-        _say(quiet, f"커뮤니티 출처 제외  {len(_ugc)}건  "
+        _say(quiet, f"커뮤니티·블로그 제외  {len(_ugc)}건  "
                     f"({', '.join((getattr(a, 'source_domain', '') or '?') for a in _ugc[:3])})")
+
+    # 오래된 구기사(30일 초과) 차단 — RSS pubDate 및 URL 연도 경로 기준 1차 필터
+    _MAX_AGE_DAYS = 30
+    _cutoff = started - timedelta(days=_MAX_AGE_DAYS)
+    _URL_YEAR_RE = re.compile(r"/(19\d{2}|20\d{2})/(?:0?[1-9]|1[0-2])/")
+
+    def _article_age_ok(a) -> bool:
+        pub = getattr(a, "published", None)
+        if pub is not None:
+            try:
+                p_dt = pub if pub.tzinfo else pub.replace(tzinfo=KST)
+                if p_dt.astimezone(KST) < _cutoff:
+                    return False
+            except Exception:
+                pass
+        m_yr = _URL_YEAR_RE.search(getattr(a, "link", "") or "")
+        if m_yr:
+            yr = int(m_yr.group(1))
+            if yr < started.year - 1:
+                return False
+        return True
+
+    _stale = [a for a in raw if not _article_age_ok(a)]
+    raw = [a for a in raw if _article_age_ok(a)]
+    if _stale:
+        _say(quiet, f"구기사 제외 ({_MAX_AGE_DAYS}일 초과)  {len(_stale)}건")
 
     kept, dropped = tone_mod.apply_tone_filter(raw)
     _say(quiet, f"톤필터  통과 {len(kept)} / 탈락 {len(dropped)}")
@@ -104,7 +139,52 @@ def draft_save(args) -> int:
         _say(quiet, "새 기사가 없습니다 — 초안을 만들지 않고 종료합니다.")
         return 3
 
-    picked = history_mod.pick_issue(unique, limit=args.limit)
+    # 2차 신선도 검증: RSS 날짜가 누락됐거나 사이트 개편으로 재색인된
+    # 2009·2012년 같은 구기사를 막기 위해, 상위 후보의 실제 기사 페이지 작성일을 확인한다.
+    def _probe_page_date(url: str) -> datetime | None:
+        if not url or not url.startswith("http") or "news.google.com" in url:
+            return None
+        import urllib.request
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "Mozilla/5.0 (compatible; SoliDeoDigest/1.0)"},
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                chunk = resp.read(24000).decode("utf-8", errors="ignore")
+        except Exception:
+            return None
+        # 1) meta article:published_time / datePublished
+        for pat in (
+            r'(?:article:published_time|datePublished)["\']?\s*(?:content=|:\s*)"?(20\d{2}|19\d{2})[-./](\d{1,2})[-./](\d{1,2})',
+            r'(?:입력|등록|작성|발행)\s*[:\s]*(20\d{2}|19\d{2})[-./](\d{1,2})[-./](\d{1,2})',
+        ):
+            m = re.search(pat, chunk, re.I)
+            if m:
+                try:
+                    return datetime(int(m.group(1)), int(m.group(2)), int(m.group(3)), tzinfo=KST)
+                except ValueError:
+                    continue
+        return None
+
+    # 후보를 넉넉히(limit*3) 먼저 뽑아 실제 페이지 날짜를 검증한 뒤 최종 limit편 확정
+    _pre_pool = history_mod.pick_issue(unique, limit=max(args.limit * 3, 24))
+    _fresh_pool = []
+    _page_stale = 0
+    _page_cutoff = started - timedelta(days=45)
+    for a in _pre_pool:
+        real_dt = _probe_page_date(getattr(a, "link", "") or "")
+        if real_dt is not None:
+            if real_dt < _page_cutoff:
+                _page_stale += 1
+                continue
+            a.published = real_dt
+        _fresh_pool.append(a)
+        if len(_fresh_pool) >= args.limit:
+            break
+    if _page_stale:
+        _say(quiet, f"본문 작성일 구기사 제외 (45일 초과)  {_page_stale}건")
+    picked = _fresh_pool if _fresh_pool else history_mod.pick_issue(unique, limit=args.limit)
 
     os.makedirs("draft", exist_ok=True)
     payload = []
@@ -132,7 +212,8 @@ def draft_save(args) -> int:
 
     _say(quiet, f"\n초안  {len(picked)}편  → draft/issue.json · draft/titles.txt")
     for i, a in enumerate(picked, 1):
-        _say(quiet, f"  {i:02d}  {a.title}   ({a.source_name})")
+        _dt_s = a.published.strftime("%Y-%m-%d") if getattr(a, "published", None) else "날짜미상"
+        _say(quiet, f"  {i:02d}  {a.title}   ({a.source_name} · {_dt_s})")
     return 0
 
 
