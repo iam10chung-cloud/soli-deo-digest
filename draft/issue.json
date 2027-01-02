@@ -1,5 +1,5 @@
 {
- "saved_at": "2027-01-02T14:49:12.657934+09:00",
+ "saved_at": "2027-01-02T14:54:54.866079+09:00",
  "concept": "별을 따라 먼 길을 걸어온 이방인들, 주님 공현 대축일과 세상의 빛을 향한 여정의 일주일",
  "articles": [
   {
@@ -54,23 +54,6 @@
    "title_variants": {}
   },
   {
-   "title": "가톨릭관동대 주님 성탄 대축일 미사 봉헌.. '환대/친교의 빛 나누는 공동체 다짐' - 베리타스알파",
-   "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE01aURVQldKZGQ5S1E1SmpaT2Z5VmVORmVNQ2tIOWxJMmZUVnA1UXJ6LUljVVFTT3ZONmNCWUNJRmNNVjNRZUluVmFxVTVoaTY4eU9naW9pMTVfaVEwcVF2dkhkN21ZQzR4N1JVaA?oc=5",
-   "source_name": "가톨릭",
-   "source_key": "gn_catholic",
-   "source_kind": "query",
-   "base_score": 0.3,
-   "summary_raw": "가톨릭관동대 주님 성탄 대축일 미사 봉헌.. '환대/친교의 빛 나누는 공동체 다짐' 베리타스알파",
-   "body": "",
-   "source_domain": "veritas-a.com",
-   "topic": "spirit",
-   "tone_score": 2.6,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-12-28T05:16:28+00:00",
-   "title_variants": {}
-  },
-  {
    "title": "교황님들의 복음 해설: 2027년 1월 01일 천주의 성모 마리아 대축일 - Vatican News",
    "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNd3lHdUJxZDdXV1AyeGE5Q0xNb0JNTktxd2pBdlJmUlY0ejNTYW5JZGxKZHpDR1liWlF5TE9UcE93ME4zbVdRbWhwWEdEUktOTXEzTHFtRnlOcDZzLU1LazZqOVh5STRtN09pekh3amtOU0hPTm9zQUNCT0xTSDlXaW5B?oc=5",
    "source_name": "교황",
@@ -102,6 +85,23 @@
    "tone_verdict": "keep",
    "digest_note": "",
    "published": "2026-12-27T14:36:00+00:00",
+   "title_variants": {}
+  },
+  {
+   "title": "135년 약현성당 언덕에서 강화의 바다를 떠올리다 - 인천in 시민의 손으로 만드는 인터넷신문",
+   "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBGVFhKTkpQVEQ1NWdPREdlYlNxU2dnV2IyZ09fYV9kYXVJbDRWNWZVaERRZ0FkVU00YWx6NHRmRHp4YmRpRjdaR0d4Um4yd0M2X3ZJU0hqdEFicDdvUGY0NlVmNFUyNVJtS0l0Sw?oc=5",
+   "source_name": "성지 순례",
+   "source_key": "gn_pilgrim",
+   "source_kind": "query",
+   "base_score": 0.6,
+   "summary_raw": "135년 약현성당 언덕에서 강화의 바다를 떠올리다 인천in 시민의 손으로 만드는 인터넷신문",
+   "body": "",
+   "source_domain": "incheonin.com",
+   "topic": "etc",
+   "tone_score": 2.1999999999999997,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-31T00:15:00+00:00",
    "title_variants": {}
   }
  ]
