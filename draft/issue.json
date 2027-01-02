@@ -1,5 +1,5 @@
 {
- "saved_at": "2027-01-02T14:38:13.454124+09:00",
+ "saved_at": "2027-01-02T14:49:12.657934+09:00",
  "concept": "별을 따라 먼 길을 걸어온 이방인들, 주님 공현 대축일과 세상의 빛을 향한 여정의 일주일",
  "articles": [
   {
@@ -20,23 +20,6 @@
    "title_variants": {}
   },
   {
-   "title": "한국교회 신자들 24%만 주일미사 참석해 - 가톨릭뉴스 지금여기",
-   "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE9qQ3Vtc2prUU9jSldGNE5nSlR4NGpMdHFWTHBucEY2OUI5allyRFcxMy1Uc2o0QWpPbTRwejJvMnlkQWVxMmViSGgzT1lodF9HUU9xRVFjVDFnYXRTYmdaRHhOeVpBMUZMcUEtR0tSUU0?oc=5",
-   "source_name": "성인",
-   "source_key": "gn_saint",
-   "source_kind": "query",
-   "base_score": 0.5,
-   "summary_raw": "한국교회 신자들 24%만 주일미사 참석해 가톨릭뉴스 지금여기",
-   "body": "",
-   "source_domain": "catholicnews.co.kr",
-   "topic": "spirit",
-   "tone_score": 2.8,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-12-31T04:56:00+00:00",
-   "title_variants": {}
-  },
-  {
    "title": "의정부 신곡2동성당, 천주의 성모 마리아 대축일 미사 봉헌…2027 서울 세계청년대회 성공 기원 - 국제뉴스",
    "link": "https://news.google.com/rss/articles/CBMibkFVX3lxTE82czlqY3d6cTRMOEl2X0ZMNU1WajhyYUxodHduQy12OE5EanFKbWVZYWRlaXp1dnZ5cUt1X3ZMcmtQaHlNMEk4dE4wUWpkdGVYUy0yNWFDWnZBTEFHYVJJTzZfQVAyTzNCamtwMW9B?oc=5",
    "source_name": "청년 신앙",
@@ -51,23 +34,6 @@
    "tone_verdict": "keep",
    "digest_note": "",
    "published": "2027-01-01T09:53:32+00:00",
-   "title_variants": {}
-  },
-  {
-   "title": "매일 저녁, 서울 정동에서 생명평화미사 봉헌 - 가톨릭뉴스 지금여기",
-   "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5GQnlteEZyOFlKaDB4Zk5hbnlGanRZSkMtQnRhYjhoa1UzcTVpcmhYR29YamF3Y1lVSnVubjFVeHZFdXAzNXBVR1c3OWZnazFtUTBLZWFDV04wR2R6OG5pRy1RVkZ5QnBSZUszZk9lQnc?oc=5",
-   "source_name": "가톨릭",
-   "source_key": "gn_catholic",
-   "source_kind": "query",
-   "base_score": 0.3,
-   "summary_raw": "매일 저녁, 서울 정동에서 생명평화미사 봉헌 가톨릭뉴스 지금여기",
-   "body": "",
-   "source_domain": "catholicnews.co.kr",
-   "topic": "society",
-   "tone_score": 2.6,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-12-31T12:17:53+00:00",
    "title_variants": {}
   },
   {
@@ -88,6 +54,23 @@
    "title_variants": {}
   },
   {
+   "title": "가톨릭관동대 주님 성탄 대축일 미사 봉헌.. '환대/친교의 빛 나누는 공동체 다짐' - 베리타스알파",
+   "link": "https://news.google.com/rss/articles/CBMibEFVX3lxTE01aURVQldKZGQ5S1E1SmpaT2Z5VmVORmVNQ2tIOWxJMmZUVnA1UXJ6LUljVVFTT3ZONmNCWUNJRmNNVjNRZUluVmFxVTVoaTY4eU9naW9pMTVfaVEwcVF2dkhkN21ZQzR4N1JVaA?oc=5",
+   "source_name": "가톨릭",
+   "source_key": "gn_catholic",
+   "source_kind": "query",
+   "base_score": 0.3,
+   "summary_raw": "가톨릭관동대 주님 성탄 대축일 미사 봉헌.. '환대/친교의 빛 나누는 공동체 다짐' 베리타스알파",
+   "body": "",
+   "source_domain": "veritas-a.com",
+   "topic": "spirit",
+   "tone_score": 2.6,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-28T05:16:28+00:00",
+   "title_variants": {}
+  },
+  {
    "title": "교황님들의 복음 해설: 2027년 1월 01일 천주의 성모 마리아 대축일 - Vatican News",
    "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNd3lHdUJxZDdXV1AyeGE5Q0xNb0JNTktxd2pBdlJmUlY0ejNTYW5JZGxKZHpDR1liWlF5TE9UcE93ME4zbVdRbWhwWEdEUktOTXEzTHFtRnlOcDZzLU1LazZqOVh5STRtN09pekh3amtOU0hPTm9zQUNCT0xTSDlXaW5B?oc=5",
    "source_name": "교황",
@@ -102,6 +85,23 @@
    "tone_verdict": "keep",
    "digest_note": "",
    "published": "2026-12-30T07:19:01+00:00",
+   "title_variants": {}
+  },
+  {
+   "title": "[WYD 매거진] 명동대성당 WYD 구유 제작 스토리 | 채수린 작가 - cpbc News",
+   "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBzb1Y1VmdlaDNNaEZtaHlYWmxWX29GRFUzZWdiNnA0TVUzaFFSNFlPRWdBWmZpVW5HZmpkLTJNVjZnanFaZHZ4aWlIdm9zU2hT?oc=5",
+   "source_name": "청년 신앙",
+   "source_key": "gn_youth",
+   "source_kind": "query",
+   "base_score": 0.4,
+   "summary_raw": "[WYD 매거진] 명동대성당 WYD 구유 제작 스토리 | 채수린 작가 cpbc News",
+   "body": "",
+   "source_domain": "news.cpbc.co.kr",
+   "topic": "etc",
+   "tone_score": 2.5,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-27T14:36:00+00:00",
    "title_variants": {}
   }
  ]
