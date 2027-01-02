@@ -1,5 +1,5 @@
 {
- "saved_at": "2027-01-02T12:15:59.281005+09:00",
+ "saved_at": "2027-01-02T14:38:13.454124+09:00",
  "concept": "별을 따라 먼 길을 걸어온 이방인들, 주님 공현 대축일과 세상의 빛을 향한 여정의 일주일",
  "articles": [
   {
@@ -54,6 +54,40 @@
    "title_variants": {}
   },
   {
+   "title": "매일 저녁, 서울 정동에서 생명평화미사 봉헌 - 가톨릭뉴스 지금여기",
+   "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE5GQnlteEZyOFlKaDB4Zk5hbnlGanRZSkMtQnRhYjhoa1UzcTVpcmhYR29YamF3Y1lVSnVubjFVeHZFdXAzNXBVR1c3OWZnazFtUTBLZWFDV04wR2R6OG5pRy1RVkZ5QnBSZUszZk9lQnc?oc=5",
+   "source_name": "가톨릭",
+   "source_key": "gn_catholic",
+   "source_kind": "query",
+   "base_score": 0.3,
+   "summary_raw": "매일 저녁, 서울 정동에서 생명평화미사 봉헌 가톨릭뉴스 지금여기",
+   "body": "",
+   "source_domain": "catholicnews.co.kr",
+   "topic": "society",
+   "tone_score": 2.6,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-31T12:17:53+00:00",
+   "title_variants": {}
+  },
+  {
+   "title": "가톨릭관동대, 주님 성탄 대축일 미사 봉헌···구유경배·성탄 메시지 낭독 - 이뉴스투데이",
+   "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE40aU1kaW43Mk9LUlZGNXdhV25hYUFiR0VwZTNlVFkxdjBoU0h1ZFNTanJjdDJWV1VpVjJyVmt1NV9nSFVwVmpFRFl5ODAzNFI4cml2MEZyd3IxaUlSbDBCeTEyN2FHNk9pdUdhZEJtTXrSAXRBVV95cUxORGc3enA2SWNQbGs5UWxFUlMtU3ZOZWptd0c1OWRYZXRXbHRobVNLV1hVMkFFYXlLV3RwSFRMb1M4QlpXTkh6c1dOckxJRG9rb05JQVU5VWNaVVBPSEFxVjBwcTJaV2w0TnhfbHl6RWZpNDF3eQ?oc=5",
+   "source_name": "가톨릭",
+   "source_key": "gn_catholic",
+   "source_kind": "query",
+   "base_score": 0.3,
+   "summary_raw": "가톨릭관동대, 주님 성탄 대축일 미사 봉헌···구유경배·성탄 메시지 낭독 이뉴스투데이",
+   "body": "",
+   "source_domain": "enewstoday.co.kr",
+   "topic": "society",
+   "tone_score": 2.6,
+   "tone_verdict": "keep",
+   "digest_note": "",
+   "published": "2026-12-28T07:09:30+00:00",
+   "title_variants": {}
+  },
+  {
    "title": "교황님들의 복음 해설: 2027년 1월 01일 천주의 성모 마리아 대축일 - Vatican News",
    "link": "https://news.google.com/rss/articles/CBMiggFBVV95cUxNd3lHdUJxZDdXV1AyeGE5Q0xNb0JNTktxd2pBdlJmUlY0ejNTYW5JZGxKZHpDR1liWlF5TE9UcE93ME4zbVdRbWhwWEdEUktOTXEzTHFtRnlOcDZzLU1LazZqOVh5STRtN09pekh3amtOU0hPTm9zQUNCT0xTSDlXaW5B?oc=5",
    "source_name": "교황",
@@ -68,40 +102,6 @@
    "tone_verdict": "keep",
    "digest_note": "",
    "published": "2026-12-30T07:19:01+00:00",
-   "title_variants": {}
-  },
-  {
-   "title": "[WYD 매거진] 명동대성당 WYD 구유 제작 스토리 | 채수린 작가 - cpbc News",
-   "link": "https://news.google.com/rss/articles/CBMiUEFVX3lxTFBzb1Y1VmdlaDNNaEZtaHlYWmxWX29GRFUzZWdiNnA0TVUzaFFSNFlPRWdBWmZpVW5HZmpkLTJNVjZnanFaZHZ4aWlIdm9zU2hT?oc=5",
-   "source_name": "청년 신앙",
-   "source_key": "gn_youth",
-   "source_kind": "query",
-   "base_score": 0.4,
-   "summary_raw": "[WYD 매거진] 명동대성당 WYD 구유 제작 스토리 | 채수린 작가 cpbc News",
-   "body": "",
-   "source_domain": "news.cpbc.co.kr",
-   "topic": "etc",
-   "tone_score": 2.5,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-12-27T14:36:00+00:00",
-   "title_variants": {}
-  },
-  {
-   "title": "생명의 가치를 지키기 위해 미사는 계속되어야 한다 - 가톨릭뉴스 지금여기",
-   "link": "https://news.google.com/rss/articles/CBMicEFVX3lxTE1RRk94RFpCWG5uMU1QdW5kSWU4a2NOU3BxaDlUU3d2eExuaFR5UWVRQzRwR2phc0xDVDBSY1FINGROTllGSkxxTlhjdUFOdEd1cGlhSWZkNWNQazFuT3NpWGh3MUZmS29TelRtMEVob1Q?oc=5",
-   "source_name": "성인",
-   "source_key": "gn_saint",
-   "source_kind": "query",
-   "base_score": 0.5,
-   "summary_raw": "생명의 가치를 지키기 위해 미사는 계속되어야 한다 가톨릭뉴스 지금여기",
-   "body": "",
-   "source_domain": "catholicnews.co.kr",
-   "topic": "society",
-   "tone_score": 2.3,
-   "tone_verdict": "keep",
-   "digest_note": "",
-   "published": "2026-12-28T07:38:00+00:00",
    "title_variants": {}
   }
  ]
